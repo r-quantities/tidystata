@@ -48,9 +48,9 @@ Other utility functions:
 ``` r
 x <- seq_len(1e6)
 mean(x) |> timer()
-#> Time spent: 0.014s
+#> Time spent: 0.013s
 
 try(timer(stop("failure")))
-#> Failed execution. Time spent: 0.000s
+#> Failed execution. Time spent: 0.001s
 #> Error in timer(stop("failure")) : failure
 ```

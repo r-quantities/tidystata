@@ -2,6 +2,8 @@
 
 ## tidystata 0.4.3
 
+CRAN release: 2026-12-10
+
 - Spearman p-values
   ([`spearman()`](https://socimh.github.io/tidystata/reference/corr.md),
   `pwcorr(.method = "spearman")`) no longer differ in the eighth
