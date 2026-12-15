@@ -429,20 +429,25 @@ pwcorr_pair <- function(
     positive <- w > 0
     r <- NA_real_
     if (any(positive)) {
+      sum_terms <- if (isTRUE(.Machine$sizeof.longdouble > 8)) {
+        sum
+      } else {
+        pwcorr_compensated_sum
+      }
       x <- x[positive]
       y <- y[positive]
       w <- w[positive]
-      total <- sum(w)
+      total <- sum_terms(w)
       if (!is.finite(total)) {
         w <- w / max(w)
-        total <- sum(w)
+        total <- sum_terms(w)
       }
       if (weight_type == "analytic") {
         w <- w / (total / length(w))
         total <- length(w)
       }
       centered <- function(v) {
-        m <- sum(w * v) / total
+        m <- sum_terms(w * v) / total
         scale <- max(abs(v - m))
         if (
           !is.finite(m) ||
@@ -451,7 +456,7 @@ pwcorr_pair <- function(
             (scale > 0 && scale < 1e-150)
         ) {
           v <- pwcorr_rescale(v)
-          m <- sum(w * v) / total
+          m <- sum_terms(w * v) / total
         }
         v - m
       }
@@ -460,9 +465,9 @@ pwcorr_pair <- function(
       if (weight_type == "frequency" && total > 1e150) {
         w <- w / max(w)
       }
-      xx <- sum(w * dx^2)
-      yy <- sum(w * dy^2)
-      xy <- sum(w * dx * dy)
+      xx <- sum_terms(w * (dx * dx))
+      yy <- sum_terms(w * (dy * dy))
+      xy <- sum_terms(w * dx * dy)
       r <- if (is.finite(xx * yy) && xx * yy >= .Machine$double.xmin) {
         xy / sqrt(xx * yy)
       } else {
@@ -489,6 +494,23 @@ pwcorr_pair <- function(
     2 * stats::pt(abs(statistic), df = n - 2, lower.tail = FALSE)
   }
   list(r = r, n = n, p = p)
+}
+
+# R reference for the native compensated weighted reductions.
+pwcorr_compensated_sum <- function(values) {
+  total <- residual <- 0
+  for (value in values) {
+    updated <- total + value
+    if (!is.finite(updated)) {
+      residual <- 0
+    } else if (abs(total) >= abs(value)) {
+      residual <- residual + ((total - updated) + value)
+    } else {
+      residual <- residual + ((value - updated) + total)
+    }
+    total <- updated
+  }
+  total + residual
 }
 
 # Two-sided Spearman p-value as in Stata 18 and later (spearman.ado): a beta
