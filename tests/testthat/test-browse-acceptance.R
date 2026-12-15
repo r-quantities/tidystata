@@ -2,7 +2,19 @@
 # forwarding cases use an explicitly labelled stub and do not test GUI rendering.
 # Keep the public return value, selection and pipeline behavior under test.
 
+# Keep all forwarding, evaluation and error paths. Sample the combinations
+# of column classes and selectors already covered in test-browse.R.
+browse_core <- c(
+  c(1:5, 10, 12, 17, 21, 24, 26, 28), # containers and selection
+  c(31, 34, 38, 42, 45, 48, 50), # computation and grouping
+  c(51, 53, 59, 60, 62:65, 69, 70, 73), # class and metadata preservation
+  76:90, # forwarding, errors and pipelines
+  94:100 # evaluation and viewer
+)
 browse_case <- function(id, title, code) {
+  if (stress_tier() == "cran" && !id %in% browse_core) {
+    return(invisible(NULL))
+  }
   test_that(sprintf("browse coverage %03d: %s", id, title), {
     code()
   })
@@ -457,7 +469,7 @@ browse_case(82, "all_of rejects missing requested column", function() {
   )
 })
 browse_case(83, "out of range scalar position errors", function() {
-  # Unnamed positions must exist; name a value to create a constant column.
+  c() # Unnamed positions must exist; name a value to create a constant column.
   expect_error(browse(browse_frame(), 99L), "position 99")
   browse_same(
     browse(browse_frame(), constant = 99L),

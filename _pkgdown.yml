@@ -32,6 +32,8 @@ navbar:
         href: articles/tabulation.html
       - text: "Summarise measurements"
         href: articles/summary-statistics.html
+      - text: "Analyse complex surveys"
+        href: articles/survey-analysis.html
       - text: "Containers, grouping and missing values"
         href: articles/containers-and-missing-values.html
 
@@ -42,6 +44,7 @@ articles:
   - inspect-and-prepare
   - tabulation
   - summary-statistics
+  - survey-analysis
   - containers-and-missing-values
 - title: internal
   contents:
@@ -57,6 +60,7 @@ reference:
 - title: "Inspect variables"
   contents:
   - codebook
+  - profile_data
   - browse
   - misstable
   - var_type
@@ -89,6 +93,7 @@ reference:
 - title: "Tabulate and summarise"
   contents:
   - tab
+  - mrtab
   - summ
 - title: "Correlations"
   contents:

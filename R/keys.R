@@ -51,8 +51,8 @@
 #' [haven::read_dta()] to read a file first.
 #' Factor values equal to `""` are empty strings; whitespace is not trimmed.
 #'
-#' Duplicate identity follows stored values: ordinary and tagged `NA` values
-#' count as equal, `NaN` is a separate value, and distinct stored SPSS
+#' Duplicate identity distinguishes ordinary `NA`, each Stata missing tag
+#' and `NaN`. Distinct stored SPSS
 #' user-missing codes remain distinct. This differs from `isid()`'s default
 #' validation, which rejects all of these missing values; `.missing = TRUE`
 #' permits them while still checking uniqueness by stored-value identity.
@@ -114,7 +114,7 @@ isid <- function(.data, ..., .missing = FALSE) {
   copies <- key_copies(keys)
   if (any(copies > 1L)) {
     repeated <- sum(copies > 1L)
-    sets <- length(unique(vctrs::vec_group_id(keys)[copies > 1L]))
+    sets <- length(unique(vctrs::vec_group_id(stata_keys(keys))[copies > 1L]))
     verb <- if (ncol(keys) == 1L) "does" else "do"
     cli::cli_abort(c(
       "{labels} {verb} not uniquely identify the rows: {sets} value{?s} appear{?s/} more than once ({repeated} rows).",
@@ -134,7 +134,28 @@ isid <- function(.data, ..., .missing = FALSE) {
 #' @rdname keys
 #' @export
 duplicates_report <- function(.data, ...) {
-  copies <- key_copies(key_columns(.data, ...))
+  keys <- key_columns(.data, ...)
+  if (
+    nrow(keys) >= 10000L &&
+      nrow(keys) <= .Machine$integer.max &&
+      all(vapply(
+        keys,
+        function(x) typeof(x) == "integer" && is.null(attributes(x)),
+        logical(1)
+      ))
+  ) {
+    runs <- sorted_copy_counts(keys)
+    if (!is.null(runs)) {
+      copies <- which(runs > 0L)
+      observations <- copies * runs[copies]
+      return(tibble::tibble(
+        copies = copies,
+        observations = observations,
+        surplus = observations - runs[copies]
+      ))
+    }
+  }
+  copies <- key_copies(keys)
   levels <- sort(unique(copies))
   observations <- tabulate(copies)[levels]
   tibble::tibble(
@@ -176,9 +197,9 @@ duplicates_list <- function(.data, ...) {
   }
   copies <- key_copies(keys)
   rows <- which(copies > 1L)
-  rows <- rows[vctrs::vec_order(vctrs::vec_slice(keys, rows))]
+  rows <- rows[vctrs::vec_order(vctrs::vec_slice(stata_keys(keys), rows))]
   out <- key_row_slice(.data, rows)
-  group <- vctrs::vec_group_id(vctrs::vec_slice(keys, rows))
+  group <- vctrs::vec_group_id(vctrs::vec_slice(stata_keys(keys), rows))
   out$.dup_group <- as.integer(group)
   out$.row <- rows
   out
@@ -190,7 +211,7 @@ duplicates_drop <- function(.data, ..., .force = FALSE) {
   check_bool(.force)
   keys <- key_columns(.data, ...)
   all_columns <- ncol(keys) == ncol(.data)
-  surplus <- duplicated(vctrs::vec_group_id(keys))
+  surplus <- duplicated(vctrs::vec_group_id(stata_keys(keys)))
   if (!all_columns && !.force && any(surplus)) {
     # Dropping loses data when a removed row is not an exact copy of a kept one.
     full <- tibble::as_tibble(
@@ -198,7 +219,10 @@ duplicates_drop <- function(.data, ..., .force = FALSE) {
       .name_repair = "minimal"
     )
     kept <- vctrs::vec_slice(full, which(!surplus))
-    if (vctrs::vec_unique_count(kept) < vctrs::vec_unique_count(full)) {
+    if (
+      vctrs::vec_unique_count(stata_keys(kept)) <
+        vctrs::vec_unique_count(stata_keys(full))
+    ) {
       cli::cli_abort(c(
         "Rows sharing {sub('^V', 'v', key_label(names(keys)))} differ in other columns, so dropping them loses data.",
         i = "Use {.code .force = TRUE} to keep the first row of each set anyway."
@@ -228,7 +252,7 @@ key_columns <- function(.data, ..., call = rlang::caller_env()) {
 
 # Number of rows (including itself) sharing each row's key values.
 key_copies <- function(keys) {
-  id <- vctrs::vec_group_id(keys)
+  id <- vctrs::vec_group_id(stata_keys(keys))
   as.integer(tabulate(id, nbins = attr(id, "n"))[id])
 }
 

@@ -684,8 +684,36 @@ test_that("milestone row helpers return atomic vectors with explicit missing sem
   "row_non_miss"
 )
 
+# Run every fixture through row_mean even on CRAN. For the other helpers
+# retain shared storage, missingness and shape checks plus operation-specific
+# risks. Development and CI exercise every combination in its original order.
 for (.function_name in .milestone_row_functions) {
-  for (.scenario in names(.milestone_row_cases)) {
+  .row_cases <- names(.milestone_row_cases)
+  if (stress_tier() == "cran" && .function_name != "row_mean") {
+    .row_cases <- c(
+      "mixed_storage",
+      "all_missing_row",
+      "zero_rows",
+      "zero_columns",
+      switch(
+        .function_name,
+        row_min = ,
+        row_max = c(
+          "integers",
+          "logical",
+          "positive_infinity",
+          "negative_infinity"
+        ),
+        row_sum = "opposing_infinity",
+        row_sd = ,
+        row_var = c("large_values", "small_values", "one_column"),
+        row_median = c("one_column", "duplicates"),
+        row_unique = c("nan_and_na", "duplicates", "mixed_missing_repeats"),
+        c("nan_and_na", "partial_missing")
+      )
+    )
+  }
+  for (.scenario in .row_cases) {
     test_that(paste("milestone", .function_name, "row semantics", .scenario), {
       d <- .milestone_row_cases[[.scenario]]
       row_fn <- get(.function_name, mode = "function")
@@ -836,7 +864,7 @@ for (.fn in names(.review_row_expected)) {
 
 test_that("missing categories and row missing counts retain their positions", {
   d <- tibble::tibble(g = c("a", "a", "b", "b"), x = c(1, NA, 2, NA))
-  out <- tab(d, x, .by = g)
+  out <- tab(.missing = TRUE, d, x, .by = g)
   expect_identical(out$g, c("a", "a", "b", "b"))
   expect_identical(is.na(out$x), c(FALSE, TRUE, FALSE, TRUE))
   expect_equal(out$cum, c(50, 100, 50, 100))
@@ -1093,8 +1121,8 @@ test_that("row contracts: counts accept nonnumeric columns and return integers",
     category = factor(c(NA, "a", "a")),
     nested = list(NULL, NA, 1:2)
   )
-  expect_identical(row_miss(data), c(1L, 2L, 0L))
-  expect_identical(row_non_miss(data), c(2L, 1L, 3L))
+  expect_identical(row_miss(data), c(2L, 2L, 0L))
+  expect_identical(row_non_miss(data), c(1L, 1L, 3L))
 })
 
 test_that("row contracts: arithmetic helpers reject character columns clearly", {

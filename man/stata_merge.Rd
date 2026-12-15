@@ -55,6 +55,8 @@ default, reports how many rows fell into each group, and records the result
 in a \code{.merge} column (Stata's \verb{_merge}).
 }
 \details{
+Stata extended missing keys match only identical tags.
+
 Missing key values match each other, as in Stata. When a non-key column
 exists in both tables, matched rows keep the values from \code{.data}, including
 missing values, as Stata does without \code{update}. Rows found only in \code{using}

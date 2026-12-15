@@ -1660,3 +1660,7 @@
 "ref-aec207e8b67891e2","command","specialist","qualified","https://www.stata.com/manuals/bayesbayestestinterval.pdf","https://mc-stan.org/posterior/reference/draws_summary.html","executed"
 "ref-6cba06fa3d730369","command","specialist","qualified","https://www.stata.com/manuals/bayesbayespredict.pdf","https://paulbuerkner.com/brms/reference/predict.brmsfit.html","executed"
 "ref-fcd48dd1f7c36516","command","specialist","qualified","https://www.stata.com/manuals/bayesbayespredict.pdf","https://paulbuerkner.com/brms/reference/posterior_predict.brmsfit.html","executed"
+"ref-29cc67a6016d1433","prefix","specialist","qualified","https://www.stata.com/manuals/svysvytabulateoneway.pdf","https://cran.r-project.org/package=srvyr","executed"
+"ref-597088be153fcd98","prefix","specialist","qualified","https://www.stata.com/manuals/svysvytabulatetwoway.pdf","https://cran.r-project.org/package=srvyr","executed"
+"ref-6dbac40c379a3250","prefix","specialist","qualified","https://www.stata.com/manuals/svysvytabulatetwoway.pdf","https://cran.r-project.org/package=srvyr","executed"
+"ref-27173eeabb2dbedd","prefix","specialist","qualified","https://www.stata.com/manuals/svysvytabulatetwoway.pdf","https://cran.r-project.org/package=srvyr","executed"

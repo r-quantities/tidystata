@@ -73,9 +73,10 @@ test_that("xtile: heavy ties preserve equal values", {
   expect_identical(as.integer(result), c(rep(1L, 66), rep(2L, 34)))
 })
 
-test_that("xtile: single value returns error", {
+test_that("xtile: constant inputs occupy the first group", {
   x <- rep(5, 100)
-  expect_error(xtile(x, n = 4))
+  expect_warning(out <- xtile(x, n = 4, labels = FALSE), "Tied")
+  expect_identical(out, rep(1L, 100))
 })
 
 test_that("xtile: two unique values with n=2", {
@@ -167,8 +168,8 @@ test_that("cut_length: very wide range", {
 test_that("cut_breaks: basic functionality with explicit breaks", {
   x <- 1:100
   result <- cut_breaks(x, breaks = c(25, 50, 75))
-  expect_s3_class(result, "ordered")
-  expect_equal(nlevels(result), 4)
+  expect_equal(result[25:49], rep(25, 25))
+  expect_equal(sum(is.na(result)), 50)
 })
 
 test_that("cut_breaks: includes lowest value by default", {
@@ -189,13 +190,16 @@ test_that("cut_breaks: right=TRUE - intervals closed on right", {
 test_that("cut_breaks: right=FALSE (default) - intervals closed on left", {
   x <- c(1, 25, 50, 75, 100)
   result <- cut_breaks(x, breaks = c(25, 50, 75), right = FALSE)
-  # With right=FALSE: [min,25), [25,50), [50,75), [75,max)
-  expect_equal(as.character(result[2]), levels(result)[2]) # 25 in second interval
+  expect_equal(result, c(NA, 25, 50, NA, NA))
 })
 
 test_that("cut_breaks: with custom labels", {
   x <- 1:100
-  result <- cut_breaks(x, breaks = c(33, 66), labels = c("Low", "Med", "High"))
+  result <- cut_breaks(
+    x,
+    breaks = c(0, 33, 66, 101),
+    labels = c("Low", "Med", "High")
+  )
   expect_equal(levels(result), c("Low", "Med", "High"))
 })
 
@@ -213,15 +217,14 @@ test_that("cut_breaks: NULL breaks uses median", {
   expect_equal(as.numeric(freq_table), c(50, 50))
 })
 
-test_that("cut_breaks: duplicate breaks are removed", {
+test_that("cut_breaks: duplicate boundaries are invalid", {
   x <- 1:100
-  result <- cut_breaks(x, breaks = c(25, 25, 50, 50, 75))
-  expect_equal(nlevels(result), 4)
+  expect_error(cut_breaks(x, breaks = c(25, 25, 50, 50, 75)), "increasing")
 })
 
 test_that("cut_breaks: breaks outside range are handled", {
   x <- 25:75
-  result <- cut_breaks(x, breaks = c(10, 50, 90))
+  result <- cut_breaks(x, breaks = c(10, 50, 90), labels = TRUE)
   # Breaks outside range are included, creating more levels
   expect_true(nlevels(result) >= 2)
   expect_equal(length(result), 51) # All values assigned
@@ -240,7 +243,7 @@ test_that("all cut functions: return ordered factors", {
   x <- 1:100
   q_result <- xtile(x, n = 4)
   l_result <- cut_length(x, n = 4)
-  b_result <- cut_breaks(x, breaks = c(25, 50, 75))
+  b_result <- cut_breaks(x, breaks = c(25, 50, 75), labels = TRUE)
 
   expect_s3_class(q_result, "ordered")
   expect_s3_class(l_result, "ordered")
@@ -340,7 +343,7 @@ test_that("cut_breaks: exam grade boundaries", {
   scores <- sample(0:100, 200, replace = TRUE)
   result <- cut_breaks(
     scores,
-    breaks = c(40, 60, 70, 80),
+    breaks = c(0, 40, 60, 70, 80, 101),
     labels = c("Fail", "D", "C", "B", "A")
   )
   expect_equal(nlevels(result), 5)
@@ -464,7 +467,7 @@ test_that("milestone quantile ties stay together after row permutation", {
   quartiles = list(x = 1:100, n = 4),
   deciles = list(x = 1:100, n = 10),
   halves = list(x = 1:20, n = 2),
-  one_interval = list(x = 1:8, n = 1),
+  constant = list(x = rep(4, 10), n = 4),
   negative = list(x = -20:-1, n = 4),
   fractional = list(x = c(0.1, 0.3, 0.8, 2.1, 4.2, 9.9), n = 3),
   uneven_sample = list(x = c(2, 4, 7, 11, 13, 18, 29), n = 4),
@@ -490,7 +493,7 @@ test_that("milestone quantile ties stay together after row permutation", {
     n = 4,
     labels = FALSE
   ),
-  more_bins_than_rows = list(x = c(1, 3, 9), n = 6),
+  one_more_bin = list(x = c(1, 3, 9), n = 4),
   asymmetric_duplicates = list(x = c(rep(-4, 4), rep(0, 8), 2, 4, 8, 16), n = 4)
 )
 
@@ -567,7 +570,8 @@ for (.scenario in names(.milestone_quantile_cases)) {
 }
 
 .milestone_invalid_quantiles <- list(
-  constant = list(x = rep(4, 10)),
+  one_interval = list(x = 1:8, n = 1),
+  more_bins_than_rows = list(x = c(1, 3, 9), n = 6),
   empty = list(x = numeric()),
   all_missing = list(x = rep(NA_real_, 4)),
   all_nan = list(x = rep(NaN, 4)),
@@ -800,15 +804,15 @@ test_that("binning contracts: explicit boundaries respect either closure", {
   # The default follows egen cut(): left-closed intervals.
   expect_identical(
     cut_breaks(x, breaks = c(2, 4, 6), labels = FALSE),
-    c(1L, 2L, 3L, 4L, 4L, NA_integer_)
+    c(NA_integer_, 0L, 1L, NA_integer_, NA_integer_, NA_integer_)
   )
 })
 
-test_that("binning contracts: supplied breaks sort and deduplicate with endpoints", {
+test_that("binning contracts: reject unsorted duplicate endpoints", {
   x <- c(0, 2, 4, 8, NA)
-  expect_identical(
+  expect_error(
     cut_breaks(x, breaks = c(6, 2, 2, 8), labels = FALSE),
-    c(1L, 2L, 2L, 3L, NA_integer_)
+    "increasing"
   )
 })
 
@@ -837,7 +841,7 @@ test_that("binning reports invalid input", {
     xtile(1:10, n = 0)
     xtile(1:10, n = 2.5)
     xtile(c(NA, NA))
-    xtile(rep(1, 4))
+    xtile(1:4, n = 6)
     xtile(1:4, wt = 1:4, method = "rank")
     xtile(1:4, wt = c(1, -1, 1, 1))
     cut_length(1:10, n = "2")
@@ -899,16 +903,16 @@ test_that("binning requires deliberate conversion of integer64 payloads", {
   )
 })
 
-test_that("xtile() recycles scalar weights and codes zero-weight rows", {
+test_that("xtile() recycles scalar weights and excludes zero-weight rows", {
   expect_identical(
     xtile(1:4, 2, wt = 2, labels = FALSE),
     c(1L, 1L, 2L, 2L)
   )
   # The positive-weight values 0 and 10 set the median at 5. Values with
-  # zero weight still receive codes on either side of that boundary.
+  # zero weight do not receive codes.
   expect_identical(
     xtile(c(0, 1, 3, 4, 10), 2, wt = c(1, 0, 0, 0, 1), labels = FALSE),
-    c(1L, 1L, 1L, 1L, 2L)
+    c(1L, NA_integer_, NA_integer_, NA_integer_, 2L)
   )
   for (weight in c(Inf, -Inf)) {
     expect_error(xtile(1:4, 2, wt = weight), "must be finite")

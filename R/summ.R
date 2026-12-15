@@ -30,9 +30,9 @@
 #'   complete list and calculation methods. An explicit selection determines
 #'   the statistics and their order. Use `p0` to `p100` for percentiles,
 #'   including decimals such as `p2.5`.
-#' @param .missing If `TRUE` (default), retain observations with missing
-#'   grouping keys as a separate group. If `FALSE`, exclude them. Missing
-#'   measured values are always omitted from numeric calculations.
+#' @param .missing Retain groups with missing keys. Defaults to `TRUE` for
+#'   `summ()` and `FALSE` for `tabstat()`, as in Stata's `tabstat, by()`.
+#'   Numeric calculations always exclude missing measurements.
 #' @param .name If `TRUE`, always include the `name` column. By default, it is
 #'   omitted when exactly one variable is summarised.
 #' @param .type Output form. `"list"` (default) returns separate tables when
@@ -45,11 +45,11 @@
 #' @param .sort If `TRUE` (default), sort groups by their keys. If `FALSE`,
 #'   preserve the order in which groups appear in the data.
 #' @param .drop_empty If `TRUE`, omit variable-group rows with `n = 0`,
-#'   including rows with no observed measured values or zero total weight.
+#'   including rows with no observed measured values.
 #'   Defaults to `FALSE`.
 #' @param .wt Optional finite, nonnegative numeric weights, supplied as a
 #'   column, one value per input row, or a scalar recycled to all rows. Rows
-#'   with missing weights are excluded with a message.
+#'   with missing or zero weights are excluded. Missing weights emit a message.
 #' @param .wt_type `"frequency"` (default) treats weights as frequencies;
 #'   `"analytic"` rescales weights to the number of observed values within
 #'   each variable and group. See Details for the calculation differences.
@@ -103,9 +103,9 @@
 #' * `sd`: Sample standard deviation,
 #'   `sqrt(sum((x - xbar)^2) / (n - 1))`.
 #' * `se`: Standard error of the mean, `sd / sqrt(n)`.
-#' * `mad`: Median absolute deviation from the median, multiplied by 1.4826,
-#'   as in [stats::mad()]. This is not a statistic reported by Stata's
-#'   `summarize` command.
+#' * `mad`: Raw median absolute deviation, `median(abs(x - median(x)))`,
+#'   as in Stata's `egen mad()`. For the default [stats::mad()] scaling,
+#'   multiply the unweighted result by 1.4826.
 #' * `iqr`: Interquartile range, `q3 - q1`, using the percentiles above.
 #'
 #' **Distribution shape**
@@ -118,14 +118,14 @@
 #'
 #' Undefined statistics are `NA`: for example, `sd` with fewer than two values,
 #' or shape statistics for constant variables. With no observed values,
-#' `n` and `unique` are 0; numeric statistics, including `sum`, are `NA`.
+#' the count, distinct count and sum are zero. Other estimates are `NA`.
 #'
 #' **When weights are supplied**
 #'
 #' Let `w` be the weights and `W = sum(w)` over non-missing measured values.
 #'
 #' * **Frequency weights** (`.wt_type = "frequency"`) use weights as given.
-#'   The reported `n` is `W`; non-integer weights are permitted.
+#'   Weights must be whole numbers. The reported `n` is `W`.
 #' * **Analytic weights** (`.wt_type = "analytic"`) are rescaled within each
 #'   variable and group so that `W` equals the number of observed values.
 #'   Thus `n` remains on the sample-count scale.
@@ -135,10 +135,11 @@
 #'   give different `sd` and `se` values. Both are `NA` when `W <= 1`.
 #' * **Shape:** Skewness and kurtosis use weighted population central moments,
 #'   `mk = sum(w * (x - mean)^k) / W`. They remain defined for `W > 0` when
-#'   the population spread is nonzero, including fractional `W <= 1`.
+#'   the population spread is nonzero.
 #' * **Quantiles and MAD:** Percentiles use Stata's weighted percentile rule,
 #'   replacing positions with cumulative weights; weighted `mad` uses the
-#'   corresponding weighted medians. `min` and `max` exclude zero-weight rows.
+#'   corresponding weighted medians. Weighted MAD extends Stata's unweighted
+#'   `egen mad()`. Counts and estimates exclude zero-weight observations.
 #' * **Totals and counts:** `sum` is `sum(w * x)` using the *original*,
 #'   unrescaled weights, even for analytic weights. `unique`, `miss_n`, and
 #'   `valid_pct` continue to use unweighted row counts.
@@ -251,15 +252,20 @@ summ <- function(
 
   # Identify group variables
   by <- rlang::enquo(.by)
-  group_vars <- extract_group_var(
-    if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
-    by
-  )
+  selection <- aggregation_selection(.data, by, substitute(list(...)))
+  group_vars <- if (is.null(selection)) {
+    extract_group_var(
+      if (rlang::quo_is_null(by)) .data else dplyr::ungroup(.data),
+      by
+    )
+  } else {
+    selection$group
+  }
   .data <- dplyr::ungroup(.data)
   input_names <- names(.data)
 
   # Weights are evaluated on every row, so a weight vector matches the input.
-  weighted <- weights_prepare(.data, rlang::enquo(.wt))
+  weighted <- weights_prepare(.data, rlang::enquo(.wt), .wt_type)
   .data <- weights_drop_column(
     weighted$data,
     weighted$column,
@@ -272,7 +278,7 @@ summ <- function(
   if (!.missing && length(group_vars) > 0) {
     complete <- !Reduce(
       `|`,
-      lapply(.data[group_vars], is.na),
+      lapply(.data[group_vars], stata_missing),
       logical(nrow(.data))
     )
     .data <- dplyr::dplyr_row_slice(.data, which(complete))
@@ -282,11 +288,11 @@ summ <- function(
   }
 
   # Prepare data
-  .data_summ <- remove_group_vars(
-    .data,
-    ...,
-    group_vars = group_vars
-  )
+  .data_summ <- if (is.null(selection)) {
+    remove_group_vars(.data, ..., group_vars = group_vars)
+  } else {
+    .data[intersect(selection$vars, names(.data))]
+  }
 
   if (any(vapply(.data_summ, function(x) !is.null(dim(x)), logical(1)))) {
     cli::cli_abort(
@@ -299,7 +305,11 @@ summ <- function(
     summ_metadata(.data_summ, .keep_all),
     .keep_all
   )
-  .data <- summ_keep_measured(.data, .data_summ[names(metadata)], group_vars)
+  .data <- if (is.null(selection)) {
+    summ_keep_measured(.data, .data_summ[names(metadata)], group_vars)
+  } else {
+    .data[c(group_vars, names(metadata))]
+  }
 
   renamed <- summ_rename_reserved_groups(.data, group_vars, input_names, .stat)
   .data <- renamed$data
@@ -330,7 +340,7 @@ summ <- function(
   # A single measured variable can omit its otherwise redundant name column.
   if (!.name && is.data.frame(out) && "name" %in% names(out)) {
     if (measured_count == 1L) {
-      out <- dplyr::select(out, -"name")
+      out$name <- NULL
     }
   }
 
@@ -346,7 +356,7 @@ tabstat <- function(
   .keep_all = FALSE,
   .detail = FALSE,
   .stat = "mean",
-  .missing = TRUE,
+  .missing = FALSE,
   .name = FALSE,
   .type = c("list", "table", "tibble"),
   .duration_format = c("long", "compact"),
@@ -469,6 +479,20 @@ summ_finalize <- function(
   }
   if (!sort) {
     return(data)
+  }
+  # Plain numerical blocks are already in measurement order within keys.
+  if (
+    length(group_vars) == 1L &&
+      is.null(getOption("dplyr.legacy_locale")) &&
+      all(data$type %in% c("dbl", "int", "lgl"))
+  ) {
+    key <- data[[group_vars]]
+    if (is.integer(key) && is.null(attributes(key))) {
+      if (!anyNA(key) && !is.unsorted(key)) {
+        return(data)
+      }
+      return(vctrs::vec_slice(data, vctrs::vec_order(key)))
+    }
   }
   # Strip only the marker added for this type; actual leading stars remain.
   prefix_length <- ifelse(

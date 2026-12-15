@@ -70,7 +70,7 @@ test_that("tab: strategic NA placement - only first variable has NAs", {
     x = c(NA, NA, 1, 1, 2, 2, NA),
     y = c("a", "b", "a", "b", "a", "b", "a")
   )
-  result <- tab(df, x, y)
+  result <- tab(.missing = TRUE, df, x, y)
   expect_true(any(is.na(result$x)))
   expect_false(any(is.na(result$y)))
 })
@@ -81,7 +81,7 @@ test_that("tab: cascading NAs - each row has NA in different column", {
     y = c("a", NA, "c"),
     z = c(1, 2, NA)
   )
-  result <- tab(df, x, y, z)
+  result <- tab(.missing = TRUE, df, x, y, z)
   expect_true(any(is.na(result$x)))
   expect_true(any(is.na(result$y)))
   expect_true(any(is.na(result$z)))
@@ -94,7 +94,7 @@ test_that("tab: all combinations of NA patterns", {
     x = c(1, 1, 1, NA, NA, NA),
     y = c("a", "a", NA, "a", "a", NA)
   )
-  result <- tab(df, x, y)
+  result <- tab(.missing = TRUE, df, x, y)
   expect_equal(nrow(result), 4L)
   expect_equal(sort(result$n), c(1L, 1L, 2L, 2L))
   expect_true(any(is.na(result$x) & result$y == "a"))
@@ -118,7 +118,7 @@ test_that("tab: haven labelled with NA value labelled", {
       na_values = -99
     )
   )
-  result <- tab(df, x)
+  result <- tab(.missing = TRUE, df, x)
   expect_equal(nrow(result), 3)
 })
 
@@ -223,7 +223,7 @@ test_that("tab: boolean with is.na() function", {
     x = c(1:5, NA, 7:10),
     y = c("a", "b", NA, "a", "b", "c", "a", "b", "a", "b")
   )
-  result <- tab(df, y, missing_x = is.na(x))
+  result <- tab(.missing = TRUE, df, y, missing_x = is.na(x))
   expect_equal(sum(result$n), nrow(df))
   expect_equal(result$y[result$missing_x], "c")
   expect_equal(result$n[result$missing_x], 1L)
@@ -283,13 +283,13 @@ test_that("tab: Inf and -Inf values mixed with regular numbers", {
 
 test_that("tab: NaN values treated as distinct from NA", {
   df <- tibble::tibble(x = c(1, 2, NaN, NaN, NA, NA))
-  result <- tab(df, x)
+  result <- tab(.missing = TRUE, df, x)
   expect_true(nrow(result) >= 3)
 })
 
 test_that("tab: empty string vs whitespace vs regular strings", {
   df <- tibble::tibble(x = c("", " ", "  ", "a", "a", "b"))
-  result <- tab(df, x)
+  result <- tab(.missing = TRUE, df, x)
   expect_true(nrow(result) >= 4)
   expect_true("" %in% result$x)
   expect_true(" " %in% result$x)
@@ -569,7 +569,7 @@ test_that("joint counts preserve factor order and separate NA from NaN", {
     g = factor(c("b", "a", "b", "b", "a", "b"), levels = c("b", "a", "unused")),
     x = c(NA_real_, 2, NaN, NaN, 2, 1)
   )
-  out <- tab(d, x, .by = g)
+  out <- tab(.missing = TRUE, d, x, .by = g)
   expect_identical(
     out$g,
     factor(c("b", "b", "b", "a"), levels = c("b", "a", "unused"))
@@ -587,7 +587,7 @@ test_that("counts retain first-appearance list order and C-locale character orde
   )
   for (d in inputs) {
     expected <- dplyr::count(d, dplyr::across(dplyr::everything()))
-    out <- tab(d)
+    out <- tab(.missing = TRUE, d)
     expect_identical(out$x, expected$x)
     expect_identical(out$n, expected$n)
     expect_equal(out$cum, cumsum(expected$n / sum(expected$n) * 100))
@@ -611,7 +611,7 @@ test_that("explicit locale options preserve dplyr counting behavior", {
   for (legacy in c(FALSE, TRUE)) {
     withr::local_options(list(dplyr.legacy_locale = legacy))
     expected <- with_locale_warning(dplyr::count(d, x))
-    out <- with_locale_warning(tab(d))
+    out <- with_locale_warning(tab(.missing = TRUE, d))
     expect_identical(out$x, expected$x)
     expect_identical(out$n, expected$n)
   }
@@ -744,8 +744,22 @@ test_that("milestone reserved grouping count names retain independent keys", {
   do.call(paste, c(parts, sep = "\r"))
 }
 
+# fre1 exercises every grouping fixture below. On CRAN, also check tab1
+# for explicit and inherited groups, multiple keys and reserved names.
 for (.function_name in c("tab1", "fre1")) {
-  for (.scenario in names(.milestone_group_cases)) {
+  .group_cases <- names(.milestone_group_cases)
+  if (stress_tier() == "cran" && .function_name == "tab1") {
+    .group_cases <- c(
+      "unequal_sizes",
+      "missing_key",
+      "factor_keys",
+      "two_missing_keys",
+      "multiple_variables",
+      "existing_grouping",
+      "reserved_n_key"
+    )
+  }
+  for (.scenario in .group_cases) {
     test_that(
       paste("milestone", .function_name, "preserves groups", .scenario),
       {
@@ -757,9 +771,15 @@ for (.function_name in c("tab1", "fre1")) {
         fn <- get(.function_name, mode = "function")
         if (case$grouped) {
           d <- dplyr::group_by(d, dplyr::across(tidyselect::all_of(keys)))
-          out <- fn(d, tidyselect::all_of(vars), .type = "list")
+          out <- fn(
+            .missing = TRUE,
+            d,
+            tidyselect::all_of(vars),
+            .type = "list"
+          )
         } else {
           out <- fn(
+            .missing = TRUE,
             d,
             tidyselect::all_of(vars),
             .by = tidyselect::all_of(keys),
@@ -868,8 +888,23 @@ for (.function_name in c("tab1", "fre1")) {
   data_frame = data.frame(x = c("a", "a", "b"), y = c("u", "v", "u"))
 )
 
+# tab() below covers every fixture on CRAN. Keep the most informative
+# combinations for each totals interface and the full matrix in development.
+.total_cases <- names(.milestone_frequency_cases)
+if (stress_tier() == "cran") {
+  .total_cases <- c(
+    "unequal_margins",
+    "sparse_cross",
+    "ordered",
+    "both_missing",
+    "all_x_missing",
+    "all_y_missing",
+    "labelled",
+    "data_frame"
+  )
+}
 for (.function_name in c("fre", "fre1", "fre2")) {
-  for (.scenario in names(.milestone_frequency_cases)) {
+  for (.scenario in .total_cases) {
     test_that(
       paste(
         "milestone",
@@ -881,14 +916,17 @@ for (.function_name in c("fre", "fre1", "fre2")) {
         d <- .milestone_frequency_cases[[.scenario]]
         before <- unserialize(serialize(d, NULL))
         if (.function_name == "fre") {
-          out <- fre(d, x)
+          out <- fre(.missing = TRUE, d, x)
           expect_identical(class(out), class(d))
           totals <- out[!is.na(out$x) & out$x == "Total", ]
           expect_equal(totals$n, nrow(d))
           expect_equal(totals$percent, 100)
-          expect_equal(tibble::as_tibble(out), fre(d, x, .type = "tibble"))
+          expect_equal(
+            tibble::as_tibble(out),
+            fre(.missing = TRUE, d, x, .type = "tibble")
+          )
         } else if (.function_name == "fre1") {
-          out <- fre1(d, x, y)
+          out <- fre1(.missing = TRUE, d, x, y)
           expect_named(out, c("x", "y"))
           expect_false(inherits(out, "flextable"))
           for (frame in out) {
@@ -897,9 +935,9 @@ for (.function_name in c("fre", "fre1", "fre2")) {
             expect_equal(totals$n, nrow(d))
             expect_equal(totals$percent, 100)
           }
-          expect_equal(out, fre1(d, x, y, .type = "list"))
+          expect_equal(out, fre1(.missing = TRUE, d, x, y, .type = "list"))
         } else {
-          out <- tab2(d, x, y, .total = TRUE)
+          out <- tab2(.missing = TRUE, d, x, y, .total = TRUE)
           expect_identical(class(out), class(d))
           expect_equal(tail(out$total, 1), nrow(d))
           expect_equal(sum(head(out$total, -1)), nrow(d))
@@ -914,7 +952,7 @@ for (.function_name in c("fre", "fre1", "fre2")) {
           )
           expect_equal(
             tibble::as_tibble(out),
-            tab2(d, x, y, .type = "tibble", .total = TRUE)
+            tab2(.missing = TRUE, d, x, y, .type = "tibble", .total = TRUE)
           )
         }
         expect_identical(d, before)
@@ -940,7 +978,7 @@ for (.scenario in names(.milestone_frequency_cases)) {
     paste("milestone tab preserves counts and missing categories", .scenario),
     {
       d <- .milestone_frequency_cases[[.scenario]]
-      out <- tab(d, x)
+      out <- tab(.missing = TRUE, d, x)
       counts <- as.vector(table(d$x, useNA = "ifany"))
       expect_equal(sort(out$n), sort(counts[counts > 0L]))
       expect_equal(sum(out$n), nrow(d))
@@ -951,6 +989,14 @@ for (.scenario in names(.milestone_frequency_cases)) {
       if (all(is.na(d$x))) expect_true(all(is.na(out$valid)))
     }
   )
+  # Rendering dominates this matrix. Retain actual formatted checks of
+  # unequal margins, missing values and labels for all three interfaces.
+  if (
+    stress_tier() == "cran" &&
+      !.scenario %in% c("unequal_margins", "both_missing", "labelled")
+  ) {
+    next
+  }
   for (.format_function in c("fre", "fre1", "fre2")) {
     test_that(
       paste("milestone optional formatted counts", .format_function, .scenario),
@@ -960,9 +1006,16 @@ for (.scenario in names(.milestone_frequency_cases)) {
         before <- unserialize(serialize(d, NULL))
         out <- switch(
           .format_function,
-          fre = fre(d, x, .type = "flextable"),
-          fre1 = fre1(d, x, y, .type = "flextable"),
-          fre2 = tab2(d, x, y, .type = "flextable", .total = TRUE)
+          fre = fre(.missing = TRUE, d, x, .type = "flextable"),
+          fre1 = fre1(.missing = TRUE, d, x, y, .type = "flextable"),
+          fre2 = tab2(
+            .missing = TRUE,
+            d,
+            x,
+            y,
+            .type = "flextable",
+            .total = TRUE
+          )
         )
         expect_s3_class(out, "flextable")
         displayed <- out$body$dataset
@@ -1103,16 +1156,19 @@ test_that("blank cross-tab categories have collision-safe headers", {
     x = c("a", "a", "b", "b"),
     y = c("", "b", "<empty>", "<empty>1")
   )
-  out <- tab2(data, x, y)
+  out <- tab2(.missing = TRUE, data, x, y)
   expect_equal(out[["<empty>2"]], c(1L, 0L))
   expect_equal(out[["<empty>"]], c(0L, 1L))
   expect_equal(out[["<empty>1"]], c(0L, 1L))
   expect_equal(rowSums(as.data.frame(out[-1])), c(2, 2))
-  expect_equal(tail(tab2(data, x, y, .total = TRUE)$total, 1), 4)
-  expect_equal(tab2(data, y, x, .flip = TRUE), out)
+  expect_equal(
+    tail(tab2(.missing = TRUE, data, x, y, .total = TRUE)$total, 1),
+    4
+  )
+  expect_equal(tab2(.missing = TRUE, data, y, x, .flip = TRUE), out)
 
   missing <- tibble::tibble(x = c("a", "a", "b"), y = c("", NA, ""))
-  out <- tab2(missing, x, y)
+  out <- tab2(.missing = TRUE, missing, x, y)
   expect_equal(out[["<empty>"]], c(1L, 1L))
   expect_equal(out[["NA"]], c(1L, 0L))
   expect_identical(missing$y, c("", NA_character_, ""))
@@ -1137,33 +1193,33 @@ test_that("logical cross-tabulation axes have consistent ordering", {
     x = c(FALSE, FALSE, TRUE, NA),
     y = c(TRUE, FALSE, NA, FALSE)
   )
-  out <- tab2(data, x, y)
+  out <- tab2(.missing = TRUE, data, x, y)
   expect_identical(names(out)[-1], c("FALSE", "TRUE", "NA"))
   expect_identical(out[[1]], c(FALSE, TRUE, NA))
   expect_identical(
-    names(tab2(data, x, y, .total = TRUE))[-1],
+    names(tab2(.missing = TRUE, data, x, y, .total = TRUE))[-1],
     c("FALSE", "TRUE", "NA", "total")
   )
   expect_identical(
-    names(tab2(data, x, y, .flip = TRUE))[-1],
+    names(tab2(.missing = TRUE, data, x, y, .flip = TRUE))[-1],
     c("FALSE", "TRUE", "NA")
   )
 })
 
 test_that("tab accepts a vector with its class intact", {
-  out <- tab(c(1, 1, 2, NA))
+  out <- tab(.missing = TRUE, c(1, 1, 2, NA))
   expect_s3_class(out, "tbl_df")
   expect_identical(out$value, c(1, 2, NA))
   expect_equal(out$n, c(2L, 1L, 1L))
   dates <- as.Date(c("2020-01-01", "2020-01-01", NA))
-  expect_identical(tab(dates)$value, dates[c(1, 3)])
+  expect_identical(tab(.missing = TRUE, dates)$value, dates[c(1, 3)])
   factors <- ordered(c("a", "b", "a"), levels = c("b", "a"))
-  expect_identical(tab(factors)$value, factors[c(2, 1)])
-  expect_equal(nrow(tab(integer())), 0L)
-  expect_error(tab(1:3, 1), "vector.*selectors")
-  expect_error(tab(1:3, .by = 1), "vector.*by")
-  expect_error(tab(matrix(1:4, 2)), "vector|data frame")
-  expect_error(tab(list(1, 2)), "vector|data frame")
+  expect_identical(tab(.missing = TRUE, factors)$value, factors[c(2, 1)])
+  expect_equal(nrow(tab(.missing = TRUE, integer())), 0L)
+  expect_error(tab(.missing = TRUE, 1:3, 1), "vector.*selectors")
+  expect_error(tab(.missing = TRUE, 1:3, .by = 1), "vector.*by")
+  expect_error(tab(.missing = TRUE, matrix(1:4, 2)), "vector|data frame")
+  expect_error(tab(.missing = TRUE, list(1, 2)), "vector|data frame")
 })
 
 test_that("frequency group order uses observations and preserves categories", {
@@ -1172,22 +1228,46 @@ test_that("frequency group order uses observations and preserves categories", {
     x = c(1, 1, 2, NA, 1, 1, 2, 1, 1, 1, 1)
   )
   for (fun in list(tab, fre)) {
-    out <- fun(data, x, .by = g, .group_order = "frequency")
+    out <- fun(.missing = TRUE, data, x, .by = g, .group_order = "frequency")
     expect_identical(unique(out$g), c("b", "c", "a", NA))
-    expect_identical(unique(fun(data, x, .by = g)$g), c("a", "b", "c", NA))
-    plain <- fun(as.data.frame(data), x, .by = g, .group_order = "frequency")
+    expect_identical(
+      unique(fun(.missing = TRUE, data, x, .by = g)$g),
+      c("a", "b", "c", NA)
+    )
+    plain <- fun(
+      .missing = TRUE,
+      as.data.frame(data),
+      x,
+      .by = g,
+      .group_order = "frequency"
+    )
     expect_identical(unique(plain$g), c("b", "c", "a", NA))
     expect_identical(class(plain), "data.frame")
   }
   for (fun in list(tab1, fre1)) {
-    out <- fun(data, x, .by = g, .group_order = "frequency")[[1]]
+    out <- fun(.missing = TRUE, data, x, .by = g, .group_order = "frequency")[[
+      1
+    ]]
     expect_identical(unique(out$g), c("b", "c", "a", NA))
   }
-  out <- tab(data, x, .by = g, .group_order = "frequency", .desc = TRUE)
+  out <- tab(
+    .missing = TRUE,
+    data,
+    x,
+    .by = g,
+    .group_order = "frequency",
+    .desc = TRUE
+  )
   expect_equal(out$x[out$g %in% "c"], c(1, 2))
   expect_equal(out$cum[out$g %in% "c"], c(200 / 3, 100))
-  expect_equal(tab(data, x, .group_order = "frequency"), tab(data, x))
-  expect_error(tab(data, .group_order = "bad"), "must be one of")
+  expect_equal(
+    tab(.missing = TRUE, data, x, .group_order = "frequency"),
+    tab(.missing = TRUE, data, x)
+  )
+  expect_error(
+    tab(.missing = TRUE, data, .group_order = "bad"),
+    "must be one of"
+  )
 })
 
 test_that("frequency group ties respect factors and multiple keys", {
@@ -1221,21 +1301,33 @@ test_that("frequency group ties respect factors and multiple keys", {
 
 test_that("cross-tab columns follow value and level order with missing last", {
   numbers <- tibble::tibble(x = c("a", "b", "b", "c"), y = c(3, 1, 2, 10))
-  expect_identical(names(tab2(numbers, x, y))[-1], c("1", "2", "3", "10"))
-  text <- tibble::tibble(x = c("a", "b", "b"), y = c("z", NA, "m"))
-  expect_identical(names(tab2(text, x, y))[-1], c("m", "z", "NA"))
   expect_identical(
-    names(tab2(text, x, y, .total = TRUE))[-1],
+    names(tab2(.missing = TRUE, numbers, x, y))[-1],
+    c("1", "2", "3", "10")
+  )
+  text <- tibble::tibble(x = c("a", "b", "b"), y = c("z", NA, "m"))
+  expect_identical(
+    names(tab2(.missing = TRUE, text, x, y))[-1],
+    c("m", "z", "NA")
+  )
+  expect_identical(
+    names(tab2(.missing = TRUE, text, x, y, .total = TRUE))[-1],
     c("m", "z", "NA", "total")
   )
   levels <- tibble::tibble(
     x = c("a", "b"),
     y = factor(c("lo", "hi"), levels = c("hi", "lo"))
   )
-  expect_identical(names(tab2(levels, x, y))[-1], c("hi", "lo"))
+  expect_identical(
+    names(tab2(.missing = TRUE, levels, x, y))[-1],
+    c("hi", "lo")
+  )
   blank <- tibble::tibble(x = c("a", "b", "b"), y = c("z", "", "a"))
-  expect_identical(names(tab2(blank, x, y))[-1], c("<empty>", "a", "z"))
-  out <- tab2(numbers, x, y)
+  expect_identical(
+    names(tab2(.missing = TRUE, blank, x, y))[-1],
+    c("<empty>", "a", "z")
+  )
+  out <- tab2(.missing = TRUE, numbers, x, y)
   expect_equal(out[["10"]], c(0L, 0L, 1L))
   expect_equal(out[["1"]], c(0L, 1L, 0L))
 })

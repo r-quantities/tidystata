@@ -94,7 +94,23 @@ for (.scenario in names(.milestone_metadata_cases)) {
   unlabelled = c("household text", "x", "y")
 )
 
-for (.scenario in names(.milestone_metadata_cases)) {
+# variables() above exercises the full label matrix. Retain codebook's
+# checks of ordering, label presence, containers and zero dimensions.
+.codebook_cases <- names(.milestone_metadata_cases)
+if (stress_tier() == "cran") {
+  .codebook_cases <- c(
+    "no_labels",
+    "last_label",
+    "both_labels",
+    "empty_label",
+    "haven",
+    "zero_rows",
+    "zero_columns",
+    "literal_label_column",
+    "tibble"
+  )
+}
+for (.scenario in .codebook_cases) {
   test_that(paste("milestone codebook attribute metadata", .scenario), {
     d <- .milestone_metadata_cases[[.scenario]]
     before <- unserialize(serialize(d, NULL))

@@ -30,8 +30,9 @@ summarise each group once.
 \details{
 "First" follows the current row order.
 Unlike \code{\link[=duplicates_tag]{duplicates_tag()}}, which counts the other rows sharing the same
-values, \code{is_first()} marks one row per group. Missing values include tagged
-and SPSS user-missing values.
+values, \code{is_first()} marks one row per group. Missing values include empty strings,
+tagged values and SPSS user-missing values. Distinct tags form separate
+groups with \code{.missing = TRUE}.
 }
 \examples{
 panel <- tibble::tibble(

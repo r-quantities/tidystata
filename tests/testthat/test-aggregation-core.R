@@ -1,3 +1,105 @@
+test_that("survey metadata survives one-way and grouped table assembly", {
+  d <- tibble::tibble(g = c(1L, 2L, 1L), x = factor(c("a", "b", NA)))
+  attr(d, "label") <- "Survey"
+  attr(d, "notes") <- c("Source", "Population")
+  for (result in list(tab(d, x), tab(d, x, .by = g))) {
+    expect_identical(attr(result, "label"), "Survey")
+    expect_identical(attr(result, "notes"), c("Source", "Population"))
+  }
+})
+
+test_that("simple selections and evaluated selections agree", {
+  d <- data.frame(g = c(2L, 1L, 2L, 1L), x = c(1L, NA, 1L, 0L), y = 4:1)
+  expect_identical(tab(d, x, .by = g), tab(d, x, .by = c(g)))
+  expect_identical(summ(d, y, x, .by = g), summ(d, c(y, x), .by = c(g)))
+  expect_identical(tab(d, x, .wt = y), tab(d, c(x), .wt = y))
+  expect_identical(tab(d, .wt = y), tab(d, g, x, .wt = y))
+  calls <- 0L
+  choose <- function() {
+    calls <<- calls + 1L
+    "x"
+  }
+  expect_identical(tab(d, tidyselect::all_of(choose())), tab(d, x))
+  expect_identical(calls, 1L)
+})
+
+test_that("one-way dense counts retain ordering, raw levels and missing rows", {
+  for (x in list(
+    c(TRUE, NA, FALSE, TRUE),
+    c(0L, -1L, NA, -1L),
+    factor(c("b", NA, "a", "b"), levels = c("b", "unused", "a")),
+    rep(NA_integer_, 4),
+    c(1L, 1L, .Machine$integer.max, NA)
+  )) {
+    d <- tibble::tibble(x = x)
+    groups <- vctrs::vec_locate_sorted_groups(d, nan_distinct = TRUE)
+    expect_identical(tab(d, x, .missing = TRUE)$x, groups$key$x)
+    expect_identical(tab(d, x, .missing = TRUE)$n, lengths(groups$loc))
+    w <- c(2, 2, 1, 4)
+    expected <- vapply(groups$loc, function(i) sum(w[i]), numeric(1))
+    expect_identical(tab(d, x, .wt = w, .missing = TRUE)$n, expected)
+  }
+})
+
+test_that("integer grouped means preserve key order, precision and empty groups", {
+  d <- data.frame(
+    g = c(2L, NA, 1L, 2L, NA, 1L, 3L),
+    x = c(1e308, Inf, 1e16, 1e308, -Inf, 1e16 + 2, NA),
+    y = c(1L, 2L, 3L, 4L, NA, 6L, 7L)
+  )
+  stats <- c("sd", "n", "mean")
+  out <- summ(d, x, y, .by = g, .stat = stats, .sort = FALSE)
+  expect_identical(out$g, rep(c(2L, NA, 1L, 3L), each = 2))
+  expect_identical(out$n, c(2L, 2L, 2L, 1L, 2L, 2L, 0L, 1L))
+  d$g <- as.double(d$g)
+  reference <- summ(d, x, y, .by = g, .stat = stats, .sort = FALSE)
+  reference$g <- as.integer(reference$g)
+  expect_identical(out, reference)
+  expect_error(summary_integer_groups(1:3, list(1:2), TRUE, TRUE), "length")
+})
+
+test_that("observed locations retain complete, partial and empty groups", {
+  locs <- list(c(4L, 1L), c(5L, 2L, 6L), 3L, integer())
+  mask <- c(FALSE, TRUE, TRUE, FALSE, FALSE, FALSE)
+  expect_identical(
+    group_observed_rows(locs, mask),
+    list(c(4L, 1L), c(5L, 6L), integer(), integer())
+  )
+  expect_error(group_observed_rows(list(7L), mask), "index")
+  d <- data.frame(g = c(2L, 1L, 2L, 1L), x = c(3, 1, 4, 2), y = c(NA, 1, 4, NA))
+  out <- summ(d, x, y, .by = g, .stat = c("n", "mean", "sd"))
+  expect_identical(out$n, c(2L, 1L, 2L, 1L))
+  expect_identical(out$mean, c(1.5, 1, 3.5, 4))
+  expect_identical(out$sd, rep(c(sqrt(0.5), NA_real_), 2))
+})
+
+test_that("joint mean and SD preserve separate overflow and centering rules", {
+  for (x in list(
+    c(1e308, 1e308),
+    c(Inf, -Inf),
+    c(1e16, 1e16 + 2, 1e16 + 4),
+    c(1e16, 1, -1e16)
+  )) {
+    both <- summ(x, .stat = c("mean", "sd"))
+    expect_identical(both$mean, summ(x, .stat = "mean")$mean)
+    expect_identical(both$sd, summ(x, .stat = "sd")$sd)
+  }
+})
+
+test_that("sorted one-way counts retain missing rows and local percentages", {
+  d <- data.frame(
+    g = c(2L, NA, 1L, 2L, 1L, NA),
+    x = c("b", "b", NA, "a", "a", NA)
+  )
+  out <- tab(d, x, .by = g, .missing = TRUE)
+  expect_identical(out$x, c("a", NA, "a", "b", "b", NA))
+  expect_identical(out$cum, rep(c(50, 100), 3))
+  expect_identical(out$valid_cum, c(100, NA, 50, 100, 100, NA))
+  complete <- tab(d[!is.na(d$x), ], x)
+  expect_identical(complete$percent, c(50, 50))
+  expect_identical(complete$valid_cum, complete$cum)
+})
+
 test_that("native tabulation counts compact integer keys in row order", {
   values <- c(2L, 1L, 2L, 1L, 3L, 2L)
   other <- c(1L, 2L, 1L, 2L, 1L, 1L)
@@ -101,14 +203,18 @@ test_that("native summary scratch preserves base statistics and raw identities",
     max = max,
     sum = sum,
     median = stats::median,
-    mad = stats::mad,
+    mad = function(x) stats::mad(x, constant = 1),
     q1 = function(x) stats::quantile(x, .25, type = 2, names = FALSE)
   )
   for (statistic in statistics) {
     expected <- vapply(
       locs,
       function(loc) {
-        if (length(loc)) references[[statistic]](x[loc]) else NA_real_
+        if (length(loc) || statistic == "sum") {
+          references[[statistic]](x[loc])
+        } else {
+          NA_real_
+        }
       },
       numeric(1)
     )
@@ -148,7 +254,7 @@ test_that("native weighted summaries retain count-only and underflow paths", {
     numeric(),
     0L
   )
-  expect_identical(single[[1]], 0)
+  expect_identical(single[[1]], 1e308 * 1e-308)
   expect_identical(grouped[[1]], rep(1e308 * 1e-308, 2))
   data <- data.frame(
     g = rep(1:2, each = 2),
@@ -157,7 +263,7 @@ test_that("native weighted summaries retain count-only and underflow paths", {
   )
   expect_identical(
     summ(data, x, .wt = w, .wt_type = "analytic", .stat = "sum")$sum,
-    0
+    2 * (1e308 * 1e-308)
   )
   expect_identical(
     summ(data, x, .by = g, .wt = w, .wt_type = "analytic", .stat = "sum")$sum,
@@ -190,11 +296,24 @@ test_that("fractional weighted infinite spreads preserve grouped NaN results", {
     w = rep(c(1, 1e-308), 2)
   )
   statistics <- c("sd", "se")
-  grouped <- summ(data, x, .by = g, .wt = w, .stat = statistics)
+  grouped <- summ(
+    data,
+    x,
+    .by = g,
+    .wt = w,
+    .wt_type = "analytic",
+    .stat = statistics
+  )
   expect_true(all(is.nan(unlist(grouped[statistics]))))
-  single <- summ(data[1:2, ], x, .wt = w, .stat = statistics)
+  single <- summ(
+    data[1:2, ],
+    x,
+    .wt = w,
+    .wt_type = "analytic",
+    .stat = statistics
+  )
   expect_true(all(is.na(unlist(single[statistics]))))
-  expect_false(any(is.nan(unlist(single[statistics]))))
+  expect_true(all(is.nan(unlist(single[statistics]))))
 })
 
 test_that("large native percentile scratch preserves ties and nonfinite order", {
@@ -212,7 +331,7 @@ test_that("large native percentile scratch preserves ties and nonfinite order", 
   expect_identical(out[[2]], stats::median(values))
   expect_identical(out[[3]], unname(stats::quantile(values, .25, type = 2)))
   expect_identical(out[[4]], max(values))
-  expect_identical(out[[5]], stats::mad(values))
+  expect_identical(out[[5]], stats::mad(values, constant = 1))
   zero <- rep(c(-0, 0), 1200)
   expect_identical(
     1 / group_summary_dbl(zero, list(seq_along(zero)), "p0", 0, 1L, FALSE)[[1]],
@@ -236,7 +355,7 @@ test_that("weighted type-only summaries retain one row per variable and group", 
   expect_identical(summ(data, x, .wt = w, .stat = "type")$type, "int")
   expect_identical(
     summ(data, x, .by = g, .wt = w, .stat = "type")$type,
-    c("int", "int")
+    "int"
   )
 })
 
@@ -246,11 +365,11 @@ test_that("frequency cumulative values are isolated within groups", {
     x = rep(c(1, 2, NA), 3),
     w = c(0, 0, 0, 1e16, 1, 2, 1, 2, 1)
   )
-  out <- tab(data, x, .by = g, .wt = w)
-  expect_true(all(is.nan(out$cum[1:3])))
-  expect_equal(out$cum[7:9], c(25, 75, 100))
-  expect_equal(out$valid_cum[7:8], c(100 / 3, 100))
-  expect_true(is.na(out$valid_cum[[9]]))
+  out <- tab(data, x, .by = g, .wt = w, .missing = TRUE)
+  expect_false(1 %in% out$g)
+  expect_equal(out$cum[4:6], c(25, 75, 100))
+  expect_equal(out$valid_cum[4:5], c(100 / 3, 100))
+  expect_true(is.na(out$valid_cum[[6]]))
 })
 
 test_that("cross tabulation fills native counts and preserves identity", {
@@ -259,11 +378,11 @@ test_that("cross tabulation fills native counts and preserves identity", {
     b = factor(c("b", "c", "b", "b"), levels = c("c", "b")),
     w = c(0.5, 2, 1, 3)
   )
-  out <- tab2(data, a, b, .wt = w)
+  out <- tab2(data, a, b, .wt = 2 * w)
   expect_named(out, c("a \\ b", "c", "b"))
   expect_identical(out[[1]], c("a", "z"))
-  expect_equal(out$c, c(2, 0))
-  expect_equal(out$b, c(3, 1.5))
+  expect_equal(out$c, c(4, 0))
+  expect_equal(out$b, c(6, 3))
   expect_type(tab2(data, a, b)$b, "integer")
 })
 
@@ -278,11 +397,11 @@ test_that("weighted counts skip numeric conversion and preserve row counts", {
     w = c(0, 3, 0.5, 1.5)
   )
   stats <- c("n", "unique", "miss_n", "valid_pct")
-  out <- summ(data, x, .by = g, .wt = w, .stat = stats)
+  out <- summ(data, x, .by = g, .wt = w, .wt_type = "analytic", .stat = stats)
   expect_equal(out$n, c(0, 2))
-  expect_identical(out$unique, c(1L, 2L))
+  expect_identical(out$unique, c(0L, 2L))
   expect_identical(out$miss_n, c(1L, 0L))
-  expect_equal(out$valid_pct, c(0.5, 1))
+  expect_equal(out$valid_pct, c(0, 1))
 })
 
 test_that("prepared weights stay aligned after missing-key and weight filtering", {
@@ -305,8 +424,8 @@ test_that("prepared weights stay aligned after missing-key and weight filtering"
   )
   expect_equal(out$n, c(5, 3))
   expect_equal(out$mean, c(11.2, 10))
-  expect_message(counts <- tab(data, x, .by = g, .wt = w), "Excluded 1 row")
-  expect_equal(counts$n, c(0.5, 2, 1.5, 99))
+  expect_message(counts <- tab(data, x, .by = g, .wt = 2 * w), "Excluded 1 row")
+  expect_equal(counts$n, c(1, 4, 3, 198))
   expect_identical(data, before)
 })
 
@@ -391,16 +510,16 @@ test_that("weighted percentile preparation preserves ties and zero weights", {
   out <- summ(
     data,
     x,
-    .wt = w,
+    .wt = 2 * w,
     .stat = c("n", "unique", "q1", "median", "q3", "mad", "p0", "p100")
   )
-  expect_equal(out$n, 2)
-  expect_identical(out$unique, 4L)
+  expect_equal(out$n, 4)
+  expect_identical(out$unique, 3L)
   expect_equal(
     unlist(out[c("q1", "median", "q3")], use.names = FALSE),
     c(2, 6, 9)
   )
-  expect_equal(out$mad, 1.4826 * 3)
+  expect_equal(out$mad, 3)
   expect_equal(out$p0, 1)
   expect_equal(out$p100, 9)
   analytic <- summ(
@@ -410,7 +529,7 @@ test_that("weighted percentile preparation preserves ties and zero weights", {
     .wt_type = "analytic",
     .stat = c("n", "q1", "median", "q3")
   )
-  expect_equal(analytic$n, 4)
+  expect_equal(analytic$n, 3)
   expect_equal(analytic[c("q1", "median", "q3")], out[c("q1", "median", "q3")])
 })
 
@@ -471,15 +590,15 @@ test_that("native group sums follow sum() and cumsum() for missing values", {
   )
 })
 
-test_that("zero-weight groups keep undefined percentages", {
+test_that("zero-weight groups are excluded", {
   data <- tibble::tibble(
     g = c(1, 1, 2, 2, 2),
     x = c("a", NA, "a", "b", NA),
     w = c(0, 0, 1, 2, 1)
   )
-  out <- tab(data, x, .by = g, .wt = w)
-  expect_true(all(is.nan(out$percent[out$g == 1])))
-  expect_identical(out$valid[out$g == 1], c(NA_real_, NA_real_))
+  out <- tab(data, x, .by = g, .wt = w, .missing = TRUE)
+  expect_false(1 %in% out$g)
+  expect_true(is.na(out$valid[3]))
   expect_identical(out$cum[out$g == 2], c(25, 75, 100))
 })
 
@@ -504,14 +623,14 @@ test_that("many small groups summarise like per-group base statistics", {
       split(data$x, data$g),
       function(x) {
         x <- x[!is.na(x)]
-        if (length(x)) fn(x) else NA_real_
+        if (length(x) || identical(fn, sum)) fn(x) else NA_real_
       },
       numeric(1),
       USE.NAMES = FALSE
     )
   }
   expect_identical(out$median, per_group(median))
-  expect_identical(out$mad, per_group(mad))
+  expect_identical(out$mad, per_group(function(x) mad(x, constant = 1)))
   expect_identical(
     out$q1,
     per_group(function(x) quantile(x, 0.25, type = 2, names = FALSE))
@@ -552,7 +671,7 @@ test_that("native group extrema and variances follow min(), max() and sd()", {
   base <- function(fn) {
     vapply(
       segments,
-      function(x) if (length(x)) fn(x) else NA_real_,
+      function(x) if (length(x) || identical(fn, sum)) fn(x) else NA_real_,
       numeric(1)
     )
   }
@@ -590,7 +709,7 @@ test_that("weighted summaries of many groups equal one group at a time", {
   data <- tibble::tibble(
     g = rep(1:40, length.out = 400),
     x = round(rnorm(400) * 3),
-    w = sample(c(0, 0.5, 1, 2), 400, replace = TRUE)
+    w = sample(c(0, 1, 2, 4), 400, replace = TRUE)
   )
   data$x[data$g == 1] <- NA
   data$w[data$g == 2] <- 0
@@ -618,6 +737,9 @@ test_that("weighted summaries of many groups equal one group at a time", {
   for (type in c("frequency", "analytic")) {
     many <- summ(data, x, .by = g, .wt = w, .wt_type = type, .stat = stats)
     one <- dplyr::bind_rows(lapply(split(data, data$g), function(group) {
+      if (!any(group$w > 0)) {
+        return(NULL)
+      }
       if (all(is.na(group$x))) {
         expect_warning(
           out <- summ(group, x, .wt = w, .wt_type = type, .stat = stats),
@@ -661,7 +783,7 @@ test_that("summary statistics agree across the observed group-size boundary", {
         q1 = stats::quantile(x, 0.25, type = 2, names = FALSE),
         p37 = stats::quantile(x, 0.37, type = 2, names = FALSE),
         median = stats::median(x),
-        mad = stats::mad(x),
+        mad = stats::mad(x, constant = 1),
         mean = center,
         sd = spread,
         skew = mean((x - center)^3) / mean((x - center)^2)^1.5,
@@ -676,7 +798,7 @@ test_that("summary statistics agree across the observed group-size boundary", {
         info = paste(size, statistic)
       )
     }
-    data$w <- rep(c(0, .5, 1, 2), length.out = nrow(data))
+    data$w <- rep(c(0, 1, 2, 4), length.out = nrow(data))
     for (type in c("frequency", "analytic")) {
       actual <- summ(
         data,

@@ -128,7 +128,7 @@ test_that("fre2: NAs in row variable", {
     x = c(NA, NA, "A", "A", "B"),
     y = c("X", "Y", "X", "Y", "X")
   )
-  result <- tab2(df, x, y, .type = "tibble", .total = TRUE)
+  result <- tab2(.missing = TRUE, df, x, y, .type = "tibble", .total = TRUE)
   expect_true(any(is.na(result[[1]])))
 })
 
@@ -147,7 +147,7 @@ test_that("fre2: NAs in both variables", {
     x = c(NA, "A", NA, "B"),
     y = c("X", NA, NA, "Y")
   )
-  result <- tab2(df, x, y, .type = "tibble", .total = TRUE)
+  result <- tab2(.missing = TRUE, df, x, y, .type = "tibble", .total = TRUE)
   expect_true(any(is.na(result[[1]])))
 })
 

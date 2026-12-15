@@ -87,7 +87,7 @@ for (.function_name in c("tab2", "fre2")) {
       )
       missing <- tibble::tibble(row = c("A", "B"), col = c("NA", NA_character_))
       expect_error(fn(combined, row, col), "Names must be unique")
-      expect_error(fn(missing, row, col), "must be unique")
+      expect_error(fn(missing, row, col, .missing = TRUE), "must be unique")
       expect_identical(combined$col, c("row \\ col", "other"))
       expect_identical(missing$col, c("NA", NA_character_))
     }

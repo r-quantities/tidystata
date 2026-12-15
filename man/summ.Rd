@@ -29,7 +29,7 @@ tabstat(
   .keep_all = FALSE,
   .detail = FALSE,
   .stat = "mean",
-  .missing = TRUE,
+  .missing = FALSE,
   .name = FALSE,
   .type = c("list", "table", "tibble"),
   .duration_format = c("long", "compact"),
@@ -65,9 +65,9 @@ complete list and calculation methods. An explicit selection determines
 the statistics and their order. Use \code{p0} to \code{p100} for percentiles,
 including decimals such as \code{p2.5}.}
 
-\item{.missing}{If \code{TRUE} (default), retain observations with missing
-grouping keys as a separate group. If \code{FALSE}, exclude them. Missing
-measured values are always omitted from numeric calculations.}
+\item{.missing}{Retain groups with missing keys. Defaults to \code{TRUE} for
+\code{summ()} and \code{FALSE} for \code{tabstat()}, as in Stata's \verb{tabstat, by()}.
+Numeric calculations always exclude missing measurements.}
 
 \item{.name}{If \code{TRUE}, always include the \code{name} column. By default, it is
 omitted when exactly one variable is summarised.}
@@ -85,12 +85,12 @@ output format of calendar spread statistics.}
 preserve the order in which groups appear in the data.}
 
 \item{.drop_empty}{If \code{TRUE}, omit variable-group rows with \code{n = 0},
-including rows with no observed measured values or zero total weight.
+including rows with no observed measured values.
 Defaults to \code{FALSE}.}
 
 \item{.wt}{Optional finite, nonnegative numeric weights, supplied as a
 column, one value per input row, or a scalar recycled to all rows. Rows
-with missing weights are excluded with a message.}
+with missing or zero weights are excluded. Missing weights emit a message.}
 
 \item{.wt_type}{\code{"frequency"} (default) treats weights as frequencies;
 \code{"analytic"} rescales weights to the number of observed values within
@@ -160,9 +160,9 @@ minimum (\code{p0}) and maximum (\code{p100}). For example, the 25th percentile 
 \item \code{sd}: Sample standard deviation,
 \code{sqrt(sum((x - xbar)^2) / (n - 1))}.
 \item \code{se}: Standard error of the mean, \code{sd / sqrt(n)}.
-\item \code{mad}: Median absolute deviation from the median, multiplied by 1.4826,
-as in \code{\link[stats:mad]{stats::mad()}}. This is not a statistic reported by Stata's
-\code{summarize} command.
+\item \code{mad}: Raw median absolute deviation, \code{median(abs(x - median(x)))},
+as in Stata's \verb{egen mad()}. For the default \code{\link[stats:mad]{stats::mad()}} scaling,
+multiply the unweighted result by 1.4826.
 \item \code{iqr}: Interquartile range, \code{q3 - q1}, using the percentiles above.
 }
 
@@ -177,14 +177,14 @@ kurtosis 3, not 0 (this is not excess kurtosis).
 
 Undefined statistics are \code{NA}: for example, \code{sd} with fewer than two values,
 or shape statistics for constant variables. With no observed values,
-\code{n} and \code{unique} are 0; numeric statistics, including \code{sum}, are \code{NA}.
+the count, distinct count and sum are zero. Other estimates are \code{NA}.
 
 \strong{When weights are supplied}
 
 Let \code{w} be the weights and \code{W = sum(w)} over non-missing measured values.
 \itemize{
 \item \strong{Frequency weights} (\code{.wt_type = "frequency"}) use weights as given.
-The reported \code{n} is \code{W}; non-integer weights are permitted.
+Weights must be whole numbers. The reported \code{n} is \code{W}.
 \item \strong{Analytic weights} (\code{.wt_type = "analytic"}) are rescaled within each
 variable and group so that \code{W} equals the number of observed values.
 Thus \code{n} remains on the sample-count scale.
@@ -194,10 +194,11 @@ Thus \code{n} remains on the sample-count scale.
 give different \code{sd} and \code{se} values. Both are \code{NA} when \code{W <= 1}.
 \item \strong{Shape:} Skewness and kurtosis use weighted population central moments,
 \code{mk = sum(w * (x - mean)^k) / W}. They remain defined for \code{W > 0} when
-the population spread is nonzero, including fractional \code{W <= 1}.
+the population spread is nonzero.
 \item \strong{Quantiles and MAD:} Percentiles use Stata's weighted percentile rule,
 replacing positions with cumulative weights; weighted \code{mad} uses the
-corresponding weighted medians. \code{min} and \code{max} exclude zero-weight rows.
+corresponding weighted medians. Weighted MAD extends Stata's unweighted
+\verb{egen mad()}. Counts and estimates exclude zero-weight observations.
 \item \strong{Totals and counts:} \code{sum} is \code{sum(w * x)} using the \emph{original},
 unrescaled weights, even for analytic weights. \code{unique}, \code{miss_n}, and
 \code{valid_pct} continue to use unweighted row counts.

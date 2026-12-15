@@ -1,3 +1,67 @@
+# tidystata 0.5.0
+
+## Comparability with Stata
+
+* A reproducible comparison against StataNow 19.5 covers summary statistics,
+  correlations, tables, recoding, merges and panel operations. The randomized
+  runs checked more than 6.7 million values, including individual rows and
+  missing positions. Continuous results agreed within 1e-12 times
+  the larger of 1 and the absolute Stata value. All 954 p-value comparisons
+  agreed on significance at 0.05.
+* Pearson tests on three nearly collinear observations now follow Stata's
+  covariance rounding. Spearman tests round intermediate rank sums as Stata
+  does, improving agreement for larger samples and sparse ties. Warnings
+  flag constant ranks, undefined beta tails and tests with two observations.
+
+## Performance
+
+* Large grouped summaries, Pearson correlations, missingness tables and
+  quantile bins use faster calculations. Optional OpenMP support speeds up
+  large grouped summaries and listwise Pearson correlations. The default
+  remains one thread. Set `options(tidystata.threads = 2L)` through `6L`
+  to request additional threads.
+* `profile_data()` and `codebook()` process wide integer datasets in batches.
+  Panel shifts use direct lookup for compact, interleaved panels.
+  `destring()`, `tostring()` and `encode()` avoid repeated work on large inputs.
+
+## Breaking changes
+
+* `tab*()` and `fre*()` exclude missing responses by default. Set
+  `.missing = TRUE` to count them. `tabstat()` excludes missing group keys
+  by default. `mrtab()` requires at least one selection unless `.include = TRUE`.
+* Frequency weights must be integers. Zero weights exclude rows from
+  counts, estimates and quantile codes. Empty strings count as missing in
+  tables and indicators. Distinct Stata missing tags retain their identity
+  in groups, tabulations and duplicate checks.
+* Numeric summaries return zero for an empty sum and raw median absolute
+  deviation. Multiply raw MAD by 1.4826 for the former scale.
+* `cut_breaks()` with explicit left-closed boundaries returns lower endpoints,
+  or zero-based codes with `labels = FALSE`. Request `labels = TRUE` for
+  interval factors. Values outside the boundaries and at the upper endpoint
+  become missing. Quantile bins now accept constants and check group limits.
+* Empty strings count as missing in codebooks, profiles and row counts.
+  Distinct Stata missing tags identify separate merge keys, panel IDs and
+  row categories. Weighted Pearson correlations use Stata's centering.
+
+## Other changes
+
+* `findit()` adds survey table recipes for cell, row and column proportions.
+  The survey-analysis vignette compares survey and srvyr estimates with Stata.
+
+* `profile_data()` reports typed numeric, categorical, text, logical and
+  calendar summaries in one table.
+* `codebook(.detail = TRUE)` adds missing counts and percentages.
+* `mrtab()` reports multiple selections by respondent and by response.
+* `tab2()` and `fre2()` offer two-sided Fisher tests with `.fisher = TRUE`.
+* `tab()` and related functions keep unused levels and labelled categories
+  with `.drop = FALSE`.
+
+* `tab2()` and `fre2()` accept `.pct` for row, column or overall percentages.
+  Counts remain the default.
+
+* `stata_lag()`, `stata_lead()` and `stata_diff()` accept an optional `id`
+  vector for processing several panels in one call.
+
 # tidystata 0.4.3
 
 * Spearman p-values (`spearman()`, `pwcorr(.method = "spearman")`) no longer

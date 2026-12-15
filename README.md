@@ -73,6 +73,8 @@ codebook(lifeexp)
 #> 6 safewater Safe water               double          54     32
 ```
 
+Use `codebook(lifeexp, .detail = TRUE)` for missing counts and percentages or `profile_data(lifeexp)` for a summary tailored to each column’s type.
+
 ### summ(): summary statistics
 
 `lexp:safewater` selects the three consecutive variables from `lexp` through `safewater`, including both endpoints. Other tidyselect helpers such as `ends_with()` and `matches()`, or a Stata-style `varlist()`, also work.
@@ -184,6 +186,10 @@ tab(lifeexp, lexp) |> print_interval()
 #> # ... 10 rows omitted between displayed positions; use print(x, n = Inf) to
 #> # show all rows.
 ```
+
+For row percentages use `fre2(lifeexp_tab, region, lexp_70, .pct = "row")`. Use `.drop = FALSE` to retain unused categories, or `.fisher = TRUE` for an exact test on a two-by-two table. For select-all questions, `mrtab(d, q1:q5)` reports percentages of respondents and of selections. Its default denominator counts people who selected at least one option. Use `.include = TRUE` to count people who answered but selected none.
+
+For Stata comparisons, `tab()` and `tab2()` exclude missing responses by default. Use `.missing = TRUE` for `tabulate, missing`. Frequency weights must be integers. Zero weights exclude observations. `summ()` reports raw median absolute deviation, as in `egen mad()`.
 
 ## Learn more
 

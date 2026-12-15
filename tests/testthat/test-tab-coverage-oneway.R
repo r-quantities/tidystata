@@ -15,7 +15,7 @@ oneway_add <- function(title, check) {
 oneway_check <- function(fn, frequency, x, desc = FALSE) {
   d <- tibble::tibble(x = x)
   before <- d
-  out <- fn(d, x, .desc = desc)$x
+  out <- fn(d, x, .desc = desc, .missing = TRUE)$x
   expect_s3_class(out, "tbl_df")
   expect_false(dplyr::is_grouped_df(out))
   if (!length(x)) {
@@ -32,8 +32,8 @@ oneway_check <- function(fn, frequency, x, desc = FALSE) {
     expect_false(anyNA(idx))
     expect_equal(observed$n, counts[idx])
     expect_equal(observed$percent, 100 * counts[idx] / length(x))
-    missing <- is.na(keys)[idx]
-    valid_n <- sum(!is.na(x))
+    missing <- (is.na(keys) | labels %in% "")[idx]
+    valid_n <- sum(counts[idx][!missing])
     expected_valid <- ifelse(
       missing | valid_n == 0,
       NA_real_,
@@ -41,8 +41,14 @@ oneway_check <- function(fn, frequency, x, desc = FALSE) {
     )
     expect_equal(observed$valid, expected_valid)
     expect_equal(observed$cum, cumsum(observed$percent))
-    expect_equal(observed$valid_cum, cumsum(expected_valid))
-    expect_false(any(diff(as.integer(missing)) < 0L))
+    running <- cumsum(replace(expected_valid, missing, 0))
+    running[missing] <- NA_real_
+    expect_equal(observed$valid_cum, running)
+    if ("" %in% labels) {
+      expect_identical(observed$value[1L], "")
+    } else {
+      expect_false(any(diff(as.integer(missing)) < 0L))
+    }
     if (desc) {
       expect_true(all(diff(observed$n[!missing]) <= 0))
     }
@@ -57,7 +63,7 @@ oneway_check <- function(fn, frequency, x, desc = FALSE) {
       subtotal <- out$value == "Valid Total" & !is.na(out$value)
       expect_equal(
         sum(subtotal),
-        as.integer(sum(!is.na(keys)) > 1L && anyNA(x))
+        as.integer(sum(!missing) > 1L && any(missing))
       )
       if (any(subtotal)) expect_equal(out$n[subtotal], valid_n)
     }
@@ -96,7 +102,7 @@ oneway_vectors <- list(
   "empty logicals" = logical(),
   "text repeated" = c("b", "a", "a", "c"),
   "text missing" = c("a", NA, "b", "a"),
-  "empty strings are values" = c("", "a", "", NA),
+  "empty strings are missing categories" = c("", "a", "", NA),
   "whitespace is significant" = c("a", " a", "a ", "a"),
   "literal NA versus missing" = c("NA", NA, "NA", "x"),
   "case sensitive categories" = c("a", "A", "a"),
@@ -208,20 +214,26 @@ oneway_add("all factor table with different levels", function(fn, frequency) {
 })
 oneway_add("group missing keys retained", function(fn, frequency) {
   d <- oneway_data()
-  oneway_group_check(fn(d, x, .by = g)$x, frequency, d)
+  oneway_group_check(fn(d, x, .by = g, .missing = TRUE)$x, frequency, d)
 })
 oneway_add(
   "inherited group matches explicit grouping",
   function(fn, frequency) {
     d <- oneway_data()
-    expect_identical(fn(dplyr::group_by(d, g), x), fn(d, x, .by = g))
+    expect_identical(
+      fn(dplyr::group_by(d, g), x, .missing = TRUE),
+      fn(d, x, .by = g, .missing = TRUE)
+    )
   }
 )
 oneway_add(
   "explicit group overrides existing grouping",
   function(fn, frequency) {
     d <- oneway_data()
-    expect_identical(fn(dplyr::group_by(d, y), x, .by = g), fn(d, x, .by = g))
+    expect_identical(
+      fn(dplyr::group_by(d, y), x, .by = g, .missing = TRUE),
+      fn(d, x, .by = g, .missing = TRUE)
+    )
   }
 )
 oneway_add(
@@ -232,7 +244,7 @@ oneway_add(
       h = c(1, 1, 2, 2),
       x = c(1, 2, NA, 2)
     )
-    out <- fn(d, x, .by = c(g, h))$x
+    out <- fn(d, x, .by = c(g, h), .missing = TRUE)$x
     expect_named(
       out,
       c("g", "h", "value", "n", "percent", "cum", "valid", "valid_cum")
@@ -245,7 +257,7 @@ oneway_add(
   function(fn, frequency) {
     d <- oneway_data()
     d$g <- factor(d$g, levels = c("B", "A", "unused"))
-    out <- fn(d, x, .by = g)$x
+    out <- fn(d, x, .by = g, .missing = TRUE)$x
     expect_false(any(out$g == "unused", na.rm = TRUE))
     oneway_group_check(out, frequency, d)
   }
@@ -253,13 +265,13 @@ oneway_add(
 oneway_add("numeric grouping keys retained", function(fn, frequency) {
   d <- oneway_data()
   d$g <- c(1, 2, NA, 2, 1, NA)
-  out <- fn(d, x, .by = g)$x
+  out <- fn(d, x, .by = g, .missing = TRUE)$x
   expect_type(out$g, "double")
   oneway_group_check(out, frequency, d)
 })
 oneway_add("zero-row grouped selection", function(fn, frequency) {
   d <- oneway_data()[FALSE, ]
-  out <- fn(d, x, .by = g)$x
+  out <- fn(d, x, .by = g, .missing = TRUE)$x
   expect_named(
     out,
     c("g", "value", "n", "percent", "cum", "valid", "valid_cum")
@@ -299,25 +311,25 @@ oneway_add("programmatic all_of selection", function(fn, frequency) {
   expect_named(fn(oneway_data(), tidyselect::all_of(columns)), columns)
 })
 oneway_add("renamed selected variable", function(fn, frequency) {
-  out <- fn(oneway_data(), renamed = x)
+  out <- fn(oneway_data(), .missing = TRUE, renamed = x)
   expect_named(out, "renamed")
   expect_equal(sum(out[[1]]$n[!is.na(out[[1]]$cum)]), 6)
 })
 oneway_add("computed logical expression", function(fn, frequency) {
-  out <- fn(oneway_data(), positive = x > 1)$positive
+  out <- fn(oneway_data(), .missing = TRUE, positive = x > 1)$positive
   expect_equal(out$n[!is.na(out$cum)], c(3, 2, 1))
 })
 oneway_add("computed arithmetic expression", function(fn, frequency) {
-  out <- fn(oneway_data(), parity = x %% 2)$parity
+  out <- fn(oneway_data(), .missing = TRUE, parity = x %% 2)$parity
   expect_equal(out$n[!is.na(out$cum)], c(1, 4, 1))
 })
 oneway_add("data pronoun expression", function(fn, frequency) {
-  out <- fn(oneway_data(), parity = .data$x %% 2)$parity
+  out <- fn(oneway_data(), .missing = TRUE, parity = .data$x %% 2)$parity
   expect_equal(out$n[!is.na(out$cum)], c(1, 4, 1))
 })
 oneway_add("environment pronoun expression", function(fn, frequency) {
   threshold <- 1
-  out <- fn(oneway_data(), high = x > .env$threshold)$high
+  out <- fn(oneway_data(), .missing = TRUE, high = x > .env$threshold)$high
   expect_equal(out$n[!is.na(out$cum)], c(3, 2, 1))
 })
 oneway_add("nonsyntactic column names", function(fn, frequency) {
@@ -386,7 +398,7 @@ oneway_add("vector descending flag rejected", function(fn, frequency) {
 oneway_add("list values count complete identities", function(fn, frequency) {
   d <- tibble::tibble(x = list(1:2, 2:1, 1:2))
   before <- d
-  out <- fn(d)$x
+  out <- fn(d, .missing = TRUE)$x
   expect_equal(out$n[!is.na(out$cum)], c(2, 1))
   expect_identical(d, before)
 })
@@ -394,12 +406,12 @@ oneway_add("nested lists count without flattening", function(fn, frequency) {
   a <- list(k = list(1:3))
   b <- list(k = list(3:1))
   d <- tibble::tibble(x = list(a, b, a))
-  out <- fn(d)$x
+  out <- fn(d, .missing = TRUE)$x
   expect_equal(out$n[!is.na(out$cum)], c(2, 1))
 })
 oneway_add("NULL list entries remain categories", function(fn, frequency) {
   d <- tibble::tibble(x = list(NULL, 1, NULL))
-  out <- fn(d)$x
+  out <- fn(d, .missing = TRUE)$x
   observed <- out[!is.na(out$cum), ]
   expect_equal(sort(observed$n), c(1, 2))
   if (!frequency) {
@@ -415,7 +427,7 @@ oneway_add(
     d <- oneway_data()
     attr(d$x, "label") <- "income"
     before <- d
-    out <- fn(d, x)
+    out <- fn(d, x, .missing = TRUE)
     expect_identical(d, before)
     expect_equal(sum(out$x$n[!is.na(out$x$cum)]), nrow(d))
   }
@@ -426,7 +438,7 @@ oneway_add(
     d <- tibble::tibble(
       x = haven::labelled(c(1, 2, 1, NA), c(one = 1, two = 2))
     )
-    out <- fn(d)$x
+    out <- fn(d, .missing = TRUE)$x
     expect_equal(out$n[!is.na(out$cum)], c(2, 1, 1))
     if (frequency) {
       expect_equal(out$value[1:2], c("one", "two"))
@@ -441,7 +453,7 @@ oneway_add(
     d <- tibble::tibble(
       x = haven::labelled_spss(c(1, 2, 99, NA, 1), na_values = 99)
     )
-    out <- fn(d)$x
+    out <- fn(d, .missing = TRUE)$x
     o <- out[!is.na(out$cum), ]
     expect_equal(o$n, c(2, 1, 1, 1))
     expect_equal(o$valid[1:2], c(200 / 3, 100 / 3))
@@ -450,7 +462,7 @@ oneway_add(
 )
 oneway_add("tagged missing values retain count mass", function(fn, frequency) {
   d <- tibble::tibble(x = haven::labelled(c(1, haven::tagged_na("a"), NA, 1)))
-  out <- fn(d)$x
+  out <- fn(d, .missing = TRUE)$x
   o <- out[!is.na(out$cum), ]
   expect_equal(sum(o$n), 4)
   expect_equal(sum(o$n[is.na(o$valid)]), 2)
@@ -472,7 +484,7 @@ oneway_add(
       g = rep(c("A", "B"), each = 5),
       x = c(1, 2, 2, 2, NA, 1, 1, 2, 2, 2)
     )
-    out <- fn(d, x, .by = g, .desc = TRUE)$x
+    out <- fn(d, x, .by = g, .desc = TRUE, .missing = TRUE)$x
     observed <- out[!is.na(out$cum), ]
     expect_equal(observed$n, c(3, 1, 1, 3, 2))
     expect_equal(observed$cum, c(60, 80, 100, 60, 100))
@@ -515,7 +527,7 @@ oneway_add(
   "grouped table includes variable identity and independent totals",
   function(fn, frequency) {
     d <- oneway_data()
-    out <- fn(d, x, y, .by = g, .type = "tibble")
+    out <- fn(d, x, y, .by = g, .type = "tibble", .missing = TRUE)
     expect_identical(unique(out$variable), c("x", "y"))
     expect_true("g" %in% names(out))
     for (v in c("x", "y")) {

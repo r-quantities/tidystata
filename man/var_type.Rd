@@ -115,6 +115,7 @@ Other inspection functions:
 \code{\link[=codebook]{codebook()}},
 \code{\link[=misstable]{misstable()}},
 \code{\link{names}},
+\code{\link[=profile_data]{profile_data()}},
 \code{\link[=variables]{variables()}}
 }
 \concept{inspection functions}

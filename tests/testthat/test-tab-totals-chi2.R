@@ -36,7 +36,7 @@ test_that("tab2(.chi2 = TRUE) matches chisq.test() and Stata's signed V", {
     b = c("x", "y", "x", "x", "y", "y", "y", NA)
   )
   expect_message(
-    out <- tab2(data, a, b, .chi2 = TRUE),
+    out <- tab2(.missing = TRUE, data, a, b, .chi2 = TRUE),
     "Pearson chi2\\(4\\) = .*Cramer's V"
   )
   test <- attr(out, "chi2")
@@ -53,13 +53,23 @@ test_that("tab2(.chi2 = TRUE) matches chisq.test() and Stata's signed V", {
   expect_identical(test$n, 8L)
   # The table itself is unchanged.
   attr(out, "chi2") <- NULL
-  expect_identical(out, tab2(data, a, b))
+  expect_identical(out, tab2(.missing = TRUE, data, a, b))
 
   # 2 x 2: V is the signed phi coefficient.
   two <- tibble::tibble(a = c(1, 1, 2, 2, 2), b = c("x", "y", "x", "x", "y"))
-  v <- attr(suppressMessages(tab2(two, a, b, .chi2 = TRUE)), "chi2")$cramers_v
+  v <- attr(
+    suppressMessages(tab2(.missing = TRUE, two, a, b, .chi2 = TRUE)),
+    "chi2"
+  )$cramers_v
   expect_equal(v, (1 * 1 - 1 * 2) / sqrt(2 * 3 * 3 * 2))
-  flipped <- suppressMessages(tab2(two, a, b, .chi2 = TRUE, .flip = TRUE))
+  flipped <- suppressMessages(tab2(
+    .missing = TRUE,
+    two,
+    a,
+    b,
+    .chi2 = TRUE,
+    .flip = TRUE
+  ))
   expect_equal(attr(flipped, "chi2")$cramers_v, v)
 })
 

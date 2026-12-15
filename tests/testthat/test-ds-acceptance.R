@@ -1075,7 +1075,9 @@ stopifnot(
   identical(vapply(inspect_names_cases, `[[`, integer(1), "id"), seq_len(100L))
 )
 
-# Each case runs against ds() and its one-column table form.
+# Development runs the complete catalogue through both APIs. The table
+# interface uses the same selectors, so on CRAN keep representative cases
+# for each selector family and every container-specific contract.
 for (function_name in c("ds", "ds_table")) {
   local({
     api <- if (identical(function_name, "ds")) {
@@ -1096,7 +1098,25 @@ for (function_name in c("ds", "ds_table")) {
         expect_identical(out, expected_table)
       }
     }
-    for (case in inspect_names_cases) {
+    cases <- inspect_names_cases
+    if (stress_tier() == "cran") {
+      core <- c(
+        c(1:5, 8, 11, 16, 20), # schema, empty input and grouping
+        c(25, 28, 34, 38, 41, 45), # positions, renaming and helpers
+        c(55, 63, 70, 76, 83), # predicates, programming and names
+        c(86:90, 93, 95, 99:100) # preservation, containers and errors
+      )
+      if (function_name == "ds") {
+        # Exercise additional selection syntax once in the vector interface.
+        core <- sort(c(
+          core,
+          c(7, 13, 17, 19, 21, 27, 31, 36, 39),
+          c(43, 50, 54, 62, 66, 72, 80, 85, 92, 98)
+        ))
+      }
+      cases <- cases[core]
+    }
+    for (case in cases) {
       test_that(
         sprintf("%s coverage %03d: %s", function_name, case$id, case$title),
         {

@@ -3,9 +3,9 @@
 #' @description
 #' Time-aware versions of [dplyr::lag()] and [dplyr::lead()], following Stata's
 #' time-series operators after `xtset`. Values are found by time rather than row
-#' position, so gaps give missing values and row order does not matter. Use them
-#' in [dplyr::mutate()] with the panel identifier in `.by` or
-#' [dplyr::group_by()].
+#' position, so gaps give missing values and row order does not matter.
+#' Supply the panel identifier in `id` or use [dplyr::mutate()] with
+#' `.by` or [dplyr::group_by()].
 #'
 #' * `stata_lag()`: Retrieve the value from `n` periods earlier.
 #' * `stata_lead()`: Retrieve the value from `n` periods later.
@@ -45,6 +45,11 @@
 #'   Period classes accept `NULL` or their exact natural unit (`"week"`,
 #'   `"month"` or `"quarter"`).
 #'
+#' @param id Optional atomic vector of panel identifiers, one per value of
+#'   `x`. The default `NULL` treats the supplied vectors as one panel.
+#'   Equal identifiers form a panel, including missing identifiers. Different Stata missing tags
+#'   define different panels. Inside
+#'   grouped [dplyr::mutate()], identifiers apply within the current group.
 #' @returns A vector with the length and row order of `x`, with `NA` where the
 #'   required period is absent or time is missing. Lags and leads retain the
 #'   type and attributes of `x`. Positive-order differences return doubles,
@@ -71,8 +76,8 @@
 #' `dplyr::lag()`.
 #'
 #' Time values must be unique within each panel (within the whole vector when
-#' there is no grouping), as Stata requires with "repeated time values within
-#' panel"; check them first with [isid()], such as `isid(data, id, year)`.
+#' `id` is `NULL` and there is no grouping). Check the key first with
+#' [isid()], such as `isid(data, id, year)`.
 #' Numeric times are matched exactly, so steps such as `0.1` should be rescaled
 #' to whole numbers first.
 #'
@@ -92,6 +97,9 @@
 #'   .by = id
 #' )
 #'
+#' # Compute all panels together, keeping the original row order
+#' dplyr::mutate(panel, change = stata_diff(x, time = year, id = id))
+#'
 #' # Monthly data stored as dates
 #' sales <- tibble::tibble(
 #'   month = as.Date(c("2024-01-31", "2024-02-29", "2024-04-30")),
@@ -106,32 +114,56 @@ NULL
 
 #' @rdname panel
 #' @export
-stata_lag <- function(x, n = 1L, time, delta = 1, unit = NULL) {
+stata_lag <- function(x, n = 1L, time, delta = 1, unit = NULL, id = NULL) {
   check_number_whole(n, min = 0)
   period <- panel_period(time, x, delta, unit)
-  vctrs::vec_slice(x, panel_rows(period, n * delta, time))
+  vctrs::vec_slice(x, panel_rows(period, n * delta, time, id = id))
 }
 
 #' @rdname panel
 #' @export
-stata_lead <- function(x, n = 1L, time, delta = 1, unit = NULL) {
+stata_lead <- function(x, n = 1L, time, delta = 1, unit = NULL, id = NULL) {
   check_number_whole(n, min = 0)
   period <- panel_period(time, x, delta, unit)
-  vctrs::vec_slice(x, panel_rows(period, -n * delta, time))
+  vctrs::vec_slice(x, panel_rows(period, -n * delta, time, id = id))
 }
 
 #' @rdname panel
 #' @export
-stata_diff <- function(x, n = 1L, time, delta = 1, unit = NULL) {
-  check_number_whole(n, min = 0)
+stata_diff <- function(x, n = 1L, time, delta = 1, unit = NULL, id = NULL) {
+  if (!identical(n, 1L)) {
+    check_number_whole(n, min = 0)
+  }
   calendar <- inherits(x, c("Date", "POSIXt"))
   out <- if (calendar || inherits(x, "difftime")) x else egen_numeric(x)
   if (inherits(out, "POSIXlt")) {
     out <- as.POSIXct(out)
   }
+  # Integer wave numbers allow an adjacent-row check without converting
+  # the time vector or materializing shifted values.
+  if (
+    !missing(time) &&
+      identical(n, 1L) &&
+      identical(delta, 1) &&
+      is.null(unit) &&
+      is.double(out) &&
+      is.null(attributes(out)) &&
+      typeof(time) == "integer" &&
+      is.null(attributes(time)) &&
+      length(time) == length(out) &&
+      typeof(id) == "integer" &&
+      is.null(attributes(id)) &&
+      length(id) == length(out)
+  ) {
+    change <- panel_first_difference(out, time, id)
+    if (!is.null(change)) return(change)
+  }
   period <- panel_period(time, x, delta, unit)
   # Every difference looks up the same earlier rows.
-  rows <- panel_rows(period, delta, time)
+  rows <- panel_rows(period, delta, time, id = id)
+  if (identical(n, 1L) && is.double(out) && is.null(attributes(out))) {
+    return(out - out[rows])
+  }
   for (i in seq_len(n)) {
     previous <- vctrs::vec_slice(out, rows)
     out <- if (calendar && i == 1L) {
@@ -150,7 +182,41 @@ stata_diff <- function(x, n = 1L, time, delta = 1, unit = NULL) {
 # The row whose time is `shift` units earlier, after checking that times are
 # unique. Distinct, nonmissing periods are matched natively in one sorted walk;
 # otherwise duplicated() reports repeats and match() finds the rows.
-panel_rows <- function(period, shift, time, call = rlang::caller_env()) {
+panel_rows <- function(
+  period,
+  shift,
+  time,
+  call = rlang::caller_env(),
+  id = NULL
+) {
+  if (!is.null(id)) {
+    if (!is.atomic(id) || !is.null(dim(id)) || length(id) != length(period)) {
+      cli::cli_abort(
+        "{.arg id} must be an atomic vector with the same length as {.arg x}.",
+        call = call
+      )
+    }
+    codes <- if (is.integer(id) && !is.object(id)) {
+      id
+    } else {
+      vctrs::vec_group_id(stata_key(id))
+    }
+    rows <- panel_sorted_index(as.double(period), codes, as.double(shift))
+    if (!is.null(rows)) {
+      return(rows)
+    }
+    if (length(codes) >= 100000L) {
+      rows <- panel_dense_index(as.double(period), codes, as.double(shift))
+      if (!is.null(rows)) return(rows)
+    }
+    # Reuse single-panel matching for interleaved keys and missing periods.
+    rows <- integer(length(period))
+    for (loc in vctrs::vec_group_loc(codes)$loc) {
+      index <- panel_rows(period[loc], shift, vctrs::vec_slice(time, loc), call)
+      rows[loc] <- loc[index]
+    }
+    return(rows)
+  }
   if (is.double(period) && !anyNA(period)) {
     # The kernel sorts short vectors itself; long ones use the radix sort.
     order <- if (
@@ -180,6 +246,14 @@ panel_period <- function(time, x, delta, unit, call = rlang::caller_env()) {
       "{.arg time} must have the same length as {.arg x}.",
       call = call
     )
+  }
+  if (
+    identical(delta, 1) &&
+      is.null(unit) &&
+      is.null(attributes(time)) &&
+      typeof(time) %in% c("integer", "double")
+  ) {
+    return(as.double(time))
   }
   check_number_decimal(delta, allow_infinite = FALSE, call = call)
   if (delta <= 0) {

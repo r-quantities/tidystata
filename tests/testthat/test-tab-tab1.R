@@ -63,7 +63,7 @@ test_that("tab1: variables with varying NA percentages", {
     ninety_pct = c(1:10, rep(NA, 90)),
     all_na = rep(NA, 100)
   )
-  result <- tab1(df, no_na:all_na, .type = "list")
+  result <- tab1(.missing = TRUE, df, no_na:all_na, .type = "list")
   expect_equal(nrow(result$no_na), 100)
   expect_equal(nrow(result$ten_pct), 91)
   expect_equal(nrow(result$fifty_pct), 51)
@@ -77,7 +77,7 @@ test_that("tab1: NA patterns across list elements", {
     y = c(NA, "b", NA, "d", NA),
     z = c(1, 2, NA, NA, 5)
   )
-  result <- tab1(df, x:z, .type = "list")
+  result <- tab1(.missing = TRUE, df, x:z, .type = "list")
   expect_true(any(is.na(result$x$value)))
   expect_true(any(is.na(result$y$value)))
   expect_true(any(is.na(result$z$value)))
@@ -88,7 +88,7 @@ test_that("tab1: factor with NA vs character with NA", {
     fac_na = factor(c("a", "b", NA), exclude = NULL),
     char_na = c("a", "b", NA)
   )
-  result <- tab1(df, fac_na, char_na, .type = "list")
+  result <- tab1(.missing = TRUE, df, fac_na, char_na, .type = "list")
   expect_s3_class(result$fac_na$value, "factor")
   expect_type(result$char_na$value, "character")
   expect_true(anyNA(levels(result$fac_na$value)))
@@ -403,7 +403,7 @@ test_that("tab1: special whitespace characters", {
     tab = c("a\t", "a\t", "b"),
     newline = c("a\n", "b\n", "a\n")
   )
-  result <- tab1(df, empty:newline, .type = "list")
+  result <- tab1(.missing = TRUE, df, empty:newline, .type = "list")
   expect_equal(nrow(result$empty), 2)
   expect_equal(nrow(result$space), 2)
   expect_equal(nrow(result$tab), 2)
@@ -578,8 +578,11 @@ test_that("milestone grouped tab1 keeps missing group keys and group counts", {
 
 test_that("historical tab1 selections and expressions stay supported", {
   d <- tibble::tibble(temp = c(26, 39, NA), text = c("a", "b", NA))
-  expect_equal(tab1(d), tab1(d, tidyselect::everything()))
-  result <- tab1(d, t1 = temp == 26, t2 = temp == 39)
+  expect_equal(
+    tab1(.missing = TRUE, d),
+    tab1(.missing = TRUE, d, tidyselect::everything())
+  )
+  result <- tab1(.missing = TRUE, d, t1 = temp == 26, t2 = temp == 39)
   expect_named(result, c("t1", "t2"))
   expect_equal(result$t1$n, c(1L, 1L, 1L))
   expect_equal(result$t2$n, c(1L, 1L, 1L))

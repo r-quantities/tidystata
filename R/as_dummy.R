@@ -35,7 +35,8 @@
 #' `.names = "label"` uses value labels, such as `region_Europe & C. Asia`.
 #' Label text is used as is, so names may require backticks when referenced.
 #' Naming does not change the categories or the indicators' label attributes.
-#' Missing values include tagged and SPSS user-missing values. A selected
+#' Missing values include empty strings, tagged missing values and SPSS
+#' user-missing codes. A selected
 #' column with no observed categories adds no indicators. New names must
 #' not collide with retained columns; source names may be reused when
 #' `.remove = TRUE`. Grouping keys cannot be removed. A positive-row data.table
@@ -145,7 +146,7 @@ dummy_columns <- function(x, var, names, call = rlang::caller_env()) {
       call = call
     )
   }
-  missing <- detect_missing(x)
+  missing <- stata_missing(x)
   values <- vctrs::vec_unique(vctrs::vec_slice(x, !missing))
   if (is.factor(x)) {
     values <- factor(

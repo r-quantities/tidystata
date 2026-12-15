@@ -40,8 +40,7 @@
 #' is summarized within groups. Create columns with grouped [dplyr::mutate()]
 #' first when a calculation needs to run separately within each group.
 #'
-#' Empty strings are treated as observed values, unlike in Stata. Use
-#' [na_if_value()] to convert them to missing values.
+#' Empty strings count as missing. Strings containing only spaces are observed.
 #'
 #' With `.all = FALSE`, variables are checked only if they contain missing
 #' values anywhere in the input. A message is displayed when none do. Summary
@@ -97,19 +96,103 @@ misstable <- function(
     )
   }
   .data <- dplyr::ungroup(.data)
-  values <- remove_group_vars(.data, ..., group_vars = group_vars)
+  # An unnamed range of existing columns needs no expression evaluation.
+  # Keep computed, renamed and injected selections on the normal path.
+  simple <- NULL
+  if (.all && nrow(.data) >= 10000L) {
+    dots <- as.list(substitute(list(...)))[-1L]
+    if (!length(dots)) {
+      simple <- aggregation_selection(.data, by, quote(list()))
+    } else if (
+      length(dots) == 1L &&
+        is.null(names(dots)) &&
+        rlang::is_call(dots[[1L]], ":", n = 2L)
+    ) {
+      ends <- as.list(dots[[1L]])[-1L]
+      if (all(vapply(ends, is.symbol, logical(1)))) {
+        index <- match(as.character(ends), names(.data))
+        if (!anyNA(index)) {
+          simple <- aggregation_selection(.data, by, quote(list()))
+          if (!is.null(simple)) {
+            simple$vars <- names(.data)[seq.int(index[1L], index[2L])]
+          }
+        }
+      }
+    }
+  }
+  values <- if (is.null(simple)) {
+    remove_group_vars(.data, ..., group_vars = group_vars)
+  } else {
+    .data[setdiff(simple$vars, group_vars)]
+  }
+  # Unclassed numeric columns can be scanned directly when every selected
+  # variable is required. Keep class-specific missingness in the general path.
+  direct <- .all &&
+    length(values) > 0L &&
+    length(values) <= 12L &&
+    nrow(.data) >= 10000L &&
+    nrow(.data) <= .Machine$integer.max &&
+    all(vapply(values, row_plain_numeric, logical(1))) &&
+    !any(vapply(values, function(x) !is.null(dim(x)), logical(1)))
+  if (
+    direct &&
+      .patterns &&
+      !length(group_vars) &&
+      !any(names(values) %in% c("n", "percent"))
+  ) {
+    hist <- observed_histogram(values)
+    n <- hist[hist > 0L]
+    code <- which(hist > 0L) - 1L
+    idx <- order(-n, -code)
+    indicators <- lapply(rev(seq_along(values) - 1L), function(bit) {
+      bitwAnd(bitwShiftR(code[idx], bit), 1L)
+    })
+    table <- tibble::new_tibble(stats::setNames(indicators, names(values)))
+    table$n <- n[idx]
+    table$percent <- table$n / nrow(.data) * 100
+    return(table)
+  }
+  compact_key <- !.patterns &&
+    length(group_vars) == 1L &&
+    typeof(.data[[group_vars]]) == "integer" &&
+    is.null(attributes(.data[[group_vars]])) &&
+    length(attributes(.data)) == 3L
+  if (compact_key && direct) {
+    compact <- missing_integer_groups(.data[[group_vars]], values, TRUE)
+    if (!is.null(compact)) {
+      keys <- tibble::new_tibble(stats::setNames(compact[1L], group_vars))
+      return(missing_summary_table(
+        keys,
+        compact[[2L]],
+        names(values),
+        compact[[3L]]
+      ))
+    }
+  }
   # Ordinary lists follow is.na(); structured columns need one mask per row.
   missing <- lapply(values, function(x) {
     if (is.list(x) && !is.data.frame(x) && is.null(dim(x))) {
       unname(is.na(x))
     } else {
-      detect_missing(x)
+      stata_missing(x)
     }
   })
   if (!.all) {
     missing <- missing[vapply(missing, any, logical(1))]
     if (!length(missing) && length(values)) {
       cli::cli_inform("No missing values in the selected variables.")
+    }
+  }
+  if (compact_key && !direct && length(missing)) {
+    compact <- missing_integer_groups(.data[[group_vars]], missing, FALSE)
+    if (!is.null(compact)) {
+      keys <- tibble::new_tibble(stats::setNames(compact[1L], group_vars))
+      return(missing_summary_table(
+        keys,
+        compact[[2L]],
+        names(missing),
+        compact[[3L]]
+      ))
     }
   }
   groups <- group_locations(.data, group_vars)
@@ -121,25 +204,35 @@ misstable <- function(
 }
 
 misstable_summary <- function(missing, groups) {
-  out <- lapply(seq_along(groups$locs), function(i) {
-    loc <- groups$locs[[i]]
-    miss_n <- unname(vapply(missing, function(x) sum(x[loc]), integer(1)))
-    table <- tibble::tibble(
-      variable = names(missing),
-      miss_n = miss_n,
-      miss_pct = if (length(loc)) miss_n / length(loc) * 100 else NA_real_,
-      valid_n = length(loc) - miss_n
-    )
-    keys <- vctrs::vec_slice(groups$keys, rep(i, nrow(table)))
-    dplyr::bind_cols(keys, table)
-  })
-  empty <- tibble::tibble(
-    variable = character(),
-    miss_n = integer(),
-    miss_pct = numeric(),
-    valid_n = integer()
+  locs <- groups$locs
+  width <- length(missing)
+  # Fill one column of counts per variable, then stack in group order.
+  counts <- matrix(0L, nrow = width, ncol = length(locs))
+  for (j in seq_along(missing)) {
+    mask <- missing[[j]]
+    counts[j, ] <- vapply(locs, function(loc) sum(mask[loc]), integer(1))
+  }
+  missing_summary_table(
+    groups$keys,
+    lengths(locs),
+    names(missing),
+    as.integer(counts)
   )
-  vctrs::vec_rbind(dplyr::bind_cols(groups$keys[0L, ], empty), !!!out)
+}
+
+missing_summary_table <- function(keys, group_sizes, variables, miss_n) {
+  width <- length(variables)
+  sizes <- rep(group_sizes, each = width)
+  pct <- miss_n / sizes * 100
+  pct[sizes == 0L] <- NA_real_
+  keys <- vctrs::vec_slice(keys, rep(seq_along(group_sizes), each = width))
+  stats <- tibble::tibble(
+    variable = rep(as.character(variables), length(group_sizes)),
+    miss_n = miss_n,
+    miss_pct = pct,
+    valid_n = sizes - miss_n
+  )
+  dplyr::bind_cols(keys, stats)
 }
 
 misstable_patterns <- function(
@@ -155,23 +248,26 @@ misstable_patterns <- function(
       call = call
     )
   }
-  observed <- tibble::as_tibble(
-    lapply(missing, function(x) as.integer(!x)),
-    .name_repair = "minimal"
-  )
   out <- lapply(seq_along(groups$locs), function(i) {
     loc <- groups$locs[[i]]
     if (!length(loc)) {
       return(NULL)
     }
-    rows <- if (length(missing)) {
-      vctrs::vec_slice(observed, loc)
+    packed <- missing_pattern_counts(missing, loc)
+    if (!is.null(packed)) {
+      table <- tibble::new_tibble(lapply(missing, function(x) {
+        as.integer(!x[packed[[1L]]])
+      }))
+      n <- packed[[2L]]
     } else {
-      tibble::new_tibble(list(), nrow = length(loc))
+      rows <- tibble::new_tibble(
+        lapply(missing, function(x) as.integer(!x[loc])),
+        nrow = length(loc)
+      )
+      patterns <- vctrs::vec_group_loc(rows)
+      n <- lengths(patterns$loc)
+      table <- patterns$key
     }
-    patterns <- vctrs::vec_group_loc(rows)
-    n <- lengths(patterns$loc)
-    table <- patterns$key
     # Most frequent first; ties put observed values first, column by column.
     order <- do.call(base::order, c(list(-n), lapply(unname(table), `-`)))
     table <- vctrs::vec_slice(table, order)

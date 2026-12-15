@@ -5,6 +5,27 @@
 #include "cpp11/declarations.hpp"
 #include <R_ext/Visibility.h>
 
+// decimal.cpp
+bool plain_decimal_text(cpp11::strings x);
+extern "C" SEXP _tidystata_plain_decimal_text(SEXP x) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(plain_decimal_text(cpp11::as_cpp<cpp11::decay_t<cpp11::strings>>(x)));
+  END_CPP11
+}
+// group_stat.cpp
+writable::list integer_profiles(list columns, bool full);
+extern "C" SEXP _tidystata_integer_profiles(SEXP columns, SEXP full) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(integer_profiles(cpp11::as_cpp<cpp11::decay_t<list>>(columns), cpp11::as_cpp<cpp11::decay_t<bool>>(full)));
+  END_CPP11
+}
+// group_stat.cpp
+writable::list group_observed_rows(list locs, logicals missing);
+extern "C" SEXP _tidystata_group_observed_rows(SEXP locs, SEXP missing) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(group_observed_rows(cpp11::as_cpp<cpp11::decay_t<list>>(locs), cpp11::as_cpp<cpp11::decay_t<logicals>>(missing)));
+  END_CPP11
+}
 // group_stat.cpp
 writable::list group_summary_dbl(SEXP x, list locs, strings statistics, doubles probs, integers quantile_index, bool grouped);
 extern "C" SEXP _tidystata_group_summary_dbl(SEXP x, SEXP locs, SEXP statistics, SEXP probs, SEXP quantile_index, SEXP grouped) {
@@ -17,6 +38,13 @@ writable::integers group_unique_id(integers ids, list locs);
 extern "C" SEXP _tidystata_group_unique_id(SEXP ids, SEXP locs) {
   BEGIN_CPP11
     return cpp11::as_sexp(group_unique_id(cpp11::as_cpp<cpp11::decay_t<integers>>(ids), cpp11::as_cpp<cpp11::decay_t<list>>(locs)));
+  END_CPP11
+}
+// group_stat.cpp
+bool weights_complete(doubles weights);
+extern "C" SEXP _tidystata_weights_complete(SEXP weights) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(weights_complete(cpp11::as_cpp<cpp11::decay_t<doubles>>(weights)));
   END_CPP11
 }
 // group_stat.cpp
@@ -34,10 +62,66 @@ extern "C" SEXP _tidystata_tab_integer_range(SEXP x) {
   END_CPP11
 }
 // group_stat.cpp
+SEXP sorted_copy_counts(list keys);
+extern "C" SEXP _tidystata_sorted_copy_counts(SEXP keys) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(sorted_copy_counts(cpp11::as_cpp<cpp11::decay_t<list>>(keys)));
+  END_CPP11
+}
+// group_stat.cpp
+writable::integers observed_histogram(list columns);
+extern "C" SEXP _tidystata_observed_histogram(SEXP columns) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(observed_histogram(cpp11::as_cpp<cpp11::decay_t<list>>(columns)));
+  END_CPP11
+}
+// group_stat.cpp
+SEXP missing_integer_groups(integers key, list masks, bool direct);
+extern "C" SEXP _tidystata_missing_integer_groups(SEXP key, SEXP masks, SEXP direct) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(missing_integer_groups(cpp11::as_cpp<cpp11::decay_t<integers>>(key), cpp11::as_cpp<cpp11::decay_t<list>>(masks), cpp11::as_cpp<cpp11::decay_t<bool>>(direct)));
+  END_CPP11
+}
+// group_stat.cpp
+SEXP weighted_integer_means(integers key, list columns, doubles weights);
+extern "C" SEXP _tidystata_weighted_integer_means(SEXP key, SEXP columns, SEXP weights) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(weighted_integer_means(cpp11::as_cpp<cpp11::decay_t<integers>>(key), cpp11::as_cpp<cpp11::decay_t<list>>(columns), cpp11::as_cpp<cpp11::decay_t<doubles>>(weights)));
+  END_CPP11
+}
+// group_stat.cpp
+SEXP summary_integer_groups(integers key, list columns, bool need_n, bool need_sd);
+extern "C" SEXP _tidystata_summary_integer_groups(SEXP key, SEXP columns, SEXP need_n, SEXP need_sd) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(summary_integer_groups(cpp11::as_cpp<cpp11::decay_t<integers>>(key), cpp11::as_cpp<cpp11::decay_t<list>>(columns), cpp11::as_cpp<cpp11::decay_t<bool>>(need_n), cpp11::as_cpp<cpp11::decay_t<bool>>(need_sd)));
+  END_CPP11
+}
+// group_stat.cpp
+SEXP summary_integer_default(integers key, list columns);
+extern "C" SEXP _tidystata_summary_integer_default(SEXP key, SEXP columns) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(summary_integer_default(cpp11::as_cpp<cpp11::decay_t<integers>>(key), cpp11::as_cpp<cpp11::decay_t<list>>(columns)));
+  END_CPP11
+}
+// group_stat.cpp
+SEXP missing_pattern_counts(list masks, integers loc);
+extern "C" SEXP _tidystata_missing_pattern_counts(SEXP masks, SEXP loc) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(missing_pattern_counts(cpp11::as_cpp<cpp11::decay_t<list>>(masks), cpp11::as_cpp<cpp11::decay_t<integers>>(loc)));
+  END_CPP11
+}
+// group_stat.cpp
 SEXP tab_character_id(strings x, int maximum);
 extern "C" SEXP _tidystata_tab_character_id(SEXP x, SEXP maximum) {
   BEGIN_CPP11
     return cpp11::as_sexp(tab_character_id(cpp11::as_cpp<cpp11::decay_t<strings>>(x), cpp11::as_cpp<cpp11::decay_t<int>>(maximum)));
+  END_CPP11
+}
+// group_stat.cpp
+SEXP summary_pair_keys(strings text, integers number);
+extern "C" SEXP _tidystata_summary_pair_keys(SEXP text, SEXP number) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(summary_pair_keys(cpp11::as_cpp<cpp11::decay_t<strings>>(text), cpp11::as_cpp<cpp11::decay_t<integers>>(number)));
   END_CPP11
 }
 // group_stat.cpp
@@ -97,10 +181,38 @@ extern "C" SEXP _tidystata_group_weighted_quantile_dbl(SEXP values, SEXP weights
   END_CPP11
 }
 // panel_shift.cpp
+SEXP panel_first_difference(doubles x, integers period, integers id);
+extern "C" SEXP _tidystata_panel_first_difference(SEXP x, SEXP period, SEXP id) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(panel_first_difference(cpp11::as_cpp<cpp11::decay_t<doubles>>(x), cpp11::as_cpp<cpp11::decay_t<integers>>(period), cpp11::as_cpp<cpp11::decay_t<integers>>(id)));
+  END_CPP11
+}
+// panel_shift.cpp
+SEXP panel_dense_index(doubles period, integers id, double shift);
+extern "C" SEXP _tidystata_panel_dense_index(SEXP period, SEXP id, SEXP shift) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(panel_dense_index(cpp11::as_cpp<cpp11::decay_t<doubles>>(period), cpp11::as_cpp<cpp11::decay_t<integers>>(id), cpp11::as_cpp<cpp11::decay_t<double>>(shift)));
+  END_CPP11
+}
+// panel_shift.cpp
+SEXP panel_sorted_index(doubles period, integers id, double shift);
+extern "C" SEXP _tidystata_panel_sorted_index(SEXP period, SEXP id, SEXP shift) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(panel_sorted_index(cpp11::as_cpp<cpp11::decay_t<doubles>>(period), cpp11::as_cpp<cpp11::decay_t<integers>>(id), cpp11::as_cpp<cpp11::decay_t<double>>(shift)));
+  END_CPP11
+}
+// panel_shift.cpp
 SEXP panel_lag_index(doubles period, SEXP order, double shift);
 extern "C" SEXP _tidystata_panel_lag_index(SEXP period, SEXP order, SEXP shift) {
   BEGIN_CPP11
     return cpp11::as_sexp(panel_lag_index(cpp11::as_cpp<cpp11::decay_t<doubles>>(period), cpp11::as_cpp<cpp11::decay_t<SEXP>>(order), cpp11::as_cpp<cpp11::decay_t<double>>(shift)));
+  END_CPP11
+}
+// pwcorr.cpp
+writable::list pwcorr_listwise(list columns);
+extern "C" SEXP _tidystata_pwcorr_listwise(SEXP columns) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(pwcorr_listwise(cpp11::as_cpp<cpp11::decay_t<list>>(columns)));
   END_CPP11
 }
 // pwcorr.cpp
@@ -194,13 +306,23 @@ static const R_CallMethodDef CallEntries[] = {
     {"_tidystata_group_max_dbl",               (DL_FUNC) &_tidystata_group_max_dbl,               2},
     {"_tidystata_group_mean_dbl",              (DL_FUNC) &_tidystata_group_mean_dbl,              2},
     {"_tidystata_group_min_dbl",               (DL_FUNC) &_tidystata_group_min_dbl,               2},
+    {"_tidystata_group_observed_rows",         (DL_FUNC) &_tidystata_group_observed_rows,         2},
     {"_tidystata_group_sum_dbl",               (DL_FUNC) &_tidystata_group_sum_dbl,               2},
     {"_tidystata_group_summary_dbl",           (DL_FUNC) &_tidystata_group_summary_dbl,           6},
     {"_tidystata_group_unique_id",             (DL_FUNC) &_tidystata_group_unique_id,             2},
     {"_tidystata_group_var_dbl",               (DL_FUNC) &_tidystata_group_var_dbl,               2},
     {"_tidystata_group_weighted_quantile_dbl", (DL_FUNC) &_tidystata_group_weighted_quantile_dbl, 4},
     {"_tidystata_group_weighted_summary_dbl",  (DL_FUNC) &_tidystata_group_weighted_summary_dbl,  8},
+    {"_tidystata_integer_profiles",            (DL_FUNC) &_tidystata_integer_profiles,            2},
+    {"_tidystata_missing_integer_groups",      (DL_FUNC) &_tidystata_missing_integer_groups,      3},
+    {"_tidystata_missing_pattern_counts",      (DL_FUNC) &_tidystata_missing_pattern_counts,      2},
+    {"_tidystata_observed_histogram",          (DL_FUNC) &_tidystata_observed_histogram,          1},
+    {"_tidystata_panel_dense_index",           (DL_FUNC) &_tidystata_panel_dense_index,           3},
+    {"_tidystata_panel_first_difference",      (DL_FUNC) &_tidystata_panel_first_difference,      3},
     {"_tidystata_panel_lag_index",             (DL_FUNC) &_tidystata_panel_lag_index,             3},
+    {"_tidystata_panel_sorted_index",          (DL_FUNC) &_tidystata_panel_sorted_index,          3},
+    {"_tidystata_plain_decimal_text",          (DL_FUNC) &_tidystata_plain_decimal_text,          1},
+    {"_tidystata_pwcorr_listwise",             (DL_FUNC) &_tidystata_pwcorr_listwise,             1},
     {"_tidystata_pwcorr_pearson",              (DL_FUNC) &_tidystata_pwcorr_pearson,              3},
     {"_tidystata_pwcorr_spearman",             (DL_FUNC) &_tidystata_pwcorr_spearman,             1},
     {"_tidystata_recode_apply",                (DL_FUNC) &_tidystata_recode_apply,                4},
@@ -213,9 +335,15 @@ static const R_CallMethodDef CallEntries[] = {
     {"_tidystata_row_sum_dbl",                 (DL_FUNC) &_tidystata_row_sum_dbl,                 2},
     {"_tidystata_row_unique_dbl",              (DL_FUNC) &_tidystata_row_unique_dbl,              1},
     {"_tidystata_row_var_dbl",                 (DL_FUNC) &_tidystata_row_var_dbl,                 2},
+    {"_tidystata_sorted_copy_counts",          (DL_FUNC) &_tidystata_sorted_copy_counts,          1},
+    {"_tidystata_summary_integer_default",     (DL_FUNC) &_tidystata_summary_integer_default,     2},
+    {"_tidystata_summary_integer_groups",      (DL_FUNC) &_tidystata_summary_integer_groups,      4},
+    {"_tidystata_summary_pair_keys",           (DL_FUNC) &_tidystata_summary_pair_keys,           2},
     {"_tidystata_tab_character_id",            (DL_FUNC) &_tidystata_tab_character_id,            2},
     {"_tidystata_tab_count_dense",             (DL_FUNC) &_tidystata_tab_count_dense,             7},
     {"_tidystata_tab_integer_range",           (DL_FUNC) &_tidystata_tab_integer_range,           1},
+    {"_tidystata_weighted_integer_means",      (DL_FUNC) &_tidystata_weighted_integer_means,      3},
+    {"_tidystata_weights_complete",            (DL_FUNC) &_tidystata_weights_complete,            1},
     {NULL, NULL, 0}
 };
 }

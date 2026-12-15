@@ -13,7 +13,7 @@ summary_reference <- function(x) {
     q1 = unname(stats::quantile(values, 0.25, type = 2)),
     median = stats::median(values),
     mean = mean(values),
-    mad = stats::mad(values),
+    mad = stats::mad(values, constant = 1),
     sd = spread,
     q3 = unname(stats::quantile(values, 0.75, type = 2)),
     max = max(values),
@@ -105,7 +105,8 @@ for (function_name in c("summ", "tabstat")) {
         names(out),
         c("name", "type", "n", "unique", "miss_n", "valid_pct")
       )
-      values <- unlist(out[moments], use.names = FALSE)
+      expect_equal(out$sum, 0)
+      values <- unlist(out[setdiff(moments, "sum")], use.names = FALSE)
       expect_true(all(is.na(values)))
       expect_false(any(is.nan(values)))
     })
@@ -131,7 +132,7 @@ for (function_name in c("summ", "tabstat")) {
         expect_equal(out$unique, c(1, 0))
         expect_equal(out$missing, c(1, 2))
         expect_equal(out$mean, c(1, NA_real_))
-        expect_equal(out$sum, c(1, NA_real_))
+        expect_equal(out$sum, c(1, 0))
       }
     )
   })
@@ -153,7 +154,7 @@ test_that("grouped summaries preserve numerical stability and degenerate groups"
   expect_identical(out$n, c(3L, 1L, 3L, 0L))
   expect_equal(out$mean, c(mean(1e12 + 1:3), 7, 4, NA_real_))
   expect_equal(out$sd, c(1, NA_real_, 0, NA_real_))
-  expect_equal(out$sum, c(sum(1e12 + 1:3), 7, 12, NA_real_))
+  expect_equal(out$sum, c(sum(1e12 + 1:3), 7, 12, 0))
   expect_identical(out$p25, out$q1)
   expect_equal(out$se, c(1 / sqrt(3), NA_real_, 0, NA_real_))
 })

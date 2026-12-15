@@ -29,7 +29,7 @@
 #'   weights are invalid. Spearman correlations do not support weights.
 #' @param .wt_type For `corr()` and Pearson `pwcorr()`, `"frequency"` (default)
 #'   reports summed weights as `n`; `"analytic"` reports the number of observed
-#'   rows. Both give the same weighted correlation. In `pwcorr()`, the choice
+#'   rows. Both use the same weighted correlation formula. In `pwcorr()`, the choice
 #'   also affects p-values. See Details for zero-weight handling.
 #' @param .method For `pwcorr()`, `"pearson"` (default) or `"spearman"`.
 #'   `corr()` always uses Pearson correlations; `spearman()` always uses ranks.
@@ -53,8 +53,9 @@
 #'   the upper triangle is `NA`; `n` and `p` are omitted.
 #'
 #' Variables and pairs follow selection order within each group. Undefined
-#' correlations and p-values are `NA`. With `n < 3`, `p` is `NA` even
-#' when the correlation is defined; frequency-weighted `n` is the summed weight.
+#' Pearson correlations are `NA`. At two observations, Pearson's p-value is
+#' 1 for a defined correlation and Spearman uses its normal approximation.
+#' A warning flags these two-observation tests.
 #' Empty grouped inputs return zero rows. The input is not modified.
 #'
 #' @details
@@ -78,11 +79,10 @@
 #'
 #' **Weights**
 #'
-#' Weights must be finite and nonnegative. Fractional frequency weights are
-#' accepted, extending Stata's integer-only convention. Zero-weight rows never
-#' contribute to correlations. For pairwise Pearson samples, analytic `n` counts
-#' complete zero-weight rows; common samples exclude them from both the sample
-#' and `n`. This difference also affects p-values.
+#' Weights must be finite and nonnegative. Frequency weights must be whole
+#' numbers. Zero and missing weights exclude rows from both the correlation
+#' and its count. Analytic weights are divided by their sample mean before
+#' centering. Large common offsets can make the result sensitive to rounding.
 #'
 #' **Inference**
 #'
@@ -92,10 +92,12 @@
 #' Spearman ranks are calculated within each pair's sample, with average ranks
 #' for ties. P-values test independence using the Stata 18-and-later method:
 #' a beta distribution fitted to the first four exact permutation moments.
-#' For `n = 3`, or when no valid fit exists, the normal approximation uses
+#' For `n = 2` or `3`, or when no valid fit exists, the normal approximation uses
 #' `sqrt(n - 1) * r`. Earlier Stata versions and [stats::cor.test()] use other
-#' approximations and can give different p-values. Constant variables produce
-#' `NA`; Stata's `spearman` instead reports a correlation of 1.
+#' approximations and can give different p-values. StataNow 19.5 returns
+#' rho = 1 for a constant variable and p = 1 when both fitted beta tails
+#' are undefined. A warning flags these conventions. A constant has no rank
+#' variation, and sparse binary data can require a permutation test.
 #'
 #' Bonferroni and Sidak adjustments are `min(1, k * p)` and
 #' `min(1, 1 - (1 - p)^k)`, where `k` counts distinct pairs within each group,
@@ -255,7 +257,7 @@ pwcorr_data <- function(
   )
   .data <- dplyr::ungroup(.data)
   error_call <- rlang::current_env()
-  weighted <- weights_prepare(.data, rlang::enquo(.wt))
+  weighted <- weights_prepare(.data, rlang::enquo(.wt), .wt_type)
   if (!is.null(weighted$weights) && .method != "pearson") {
     cli::cli_abort("{.arg .wt} is supported for Pearson correlations only.")
   }
@@ -267,7 +269,19 @@ pwcorr_data <- function(
   )
   weights <- weighted$weights
 
-  values <- remove_group_vars(.data, ..., group_vars = group_vars)
+  values <- if (
+    missing(...) &&
+      !length(group_vars) &&
+      .listwise &&
+      !.wide &&
+      is.null(weights) &&
+      .method == "pearson" &&
+      !is.null(aggregation_selection(.data, by, quote(list())))
+  ) {
+    .data
+  } else {
+    remove_group_vars(.data, ..., group_vars = group_vars)
+  }
   values <- pwcorr_values(values, selected = !missing(...), call = error_call)
   if (.wide && "variable" %in% names(values)) {
     cli::cli_abort(
@@ -286,6 +300,24 @@ pwcorr_data <- function(
     )
   }
 
+  shared <- .listwise &&
+    !.wide &&
+    is.null(weights) &&
+    .method == "pearson" &&
+    !any(vapply(values, is.object, logical(1)))
+  if (shared && !length(group_vars) && nrow(.data) > 0L) {
+    if (!.p) {
+      pairs <- utils::combn(length(values), 2L)
+      result <- pwcorr_listwise(unname(values))
+      return(tibble::new_tibble(list(
+        var1 = names(values)[pairs[1L, ]],
+        var2 = names(values)[pairs[2L, ]],
+        r = result$r,
+        n = as.integer(result$n)
+      )))
+    }
+    return(pwcorr_long(values, NULL, .method, .wt_type, .adjust, TRUE, .p))
+  }
   groups <- group_locations(.data, group_vars)
   out <- lapply(seq_along(groups$locs), function(i) {
     loc <- groups$locs[[i]]
@@ -293,7 +325,7 @@ pwcorr_data <- function(
     whole <- length(groups$locs) == 1L && length(loc) == nrow(.data)
     w <- if (is.null(weights) || whole) weights else weights[loc]
     columns <- if (whole) values else lapply(values, `[`, loc)
-    if (.listwise) {
+    if (.listwise && !shared) {
       complete <- Reduce(`&`, lapply(columns, Negate(is.na)))
       if (!is.null(w)) {
         complete <- complete & w > 0
@@ -302,9 +334,9 @@ pwcorr_data <- function(
       if (!is.null(w)) w <- w[complete]
     }
     table <- if (.wide) {
-      pwcorr_wide(columns, w, .method)
+      pwcorr_wide(columns, w, .method, .wt_type)
     } else {
-      pwcorr_long(columns, w, .method, .wt_type, .adjust)
+      pwcorr_long(columns, w, .method, .wt_type, .adjust, shared, .p)
     }
     if (!.p && !.wide) {
       table$p <- NULL
@@ -314,7 +346,7 @@ pwcorr_data <- function(
   })
   if (!length(out)) {
     empty <- if (.wide) {
-      pwcorr_wide(lapply(values, `[`, 0L), NULL, .method)
+      pwcorr_wide(lapply(values, `[`, 0L), NULL, .method, .wt_type)
     } else {
       pwcorr_long(lapply(values, `[`, 0L), NULL, .method, .wt_type, .adjust)
     }
@@ -393,32 +425,63 @@ pwcorr_pair <- function(
       y <- y[ok]
       w <- w[ok]
     }
-    n <- if (weight_type == "frequency") sum(w) else length(x)
+    n <- if (weight_type == "frequency") sum(w) else sum(w > 0)
     positive <- w > 0
     r <- NA_real_
     if (any(positive)) {
-      # Zero-weight rows contribute to analytic n, but not to arithmetic.
       x <- x[positive]
       y <- y[positive]
-      w <- w[positive] / max(w[positive])
-      # Center before scaling to preserve small representable differences
-      # when a variable has a large common offset.
-      x <- pwcorr_rescale(x)
-      y <- pwcorr_rescale(y)
+      w <- w[positive]
       total <- sum(w)
-      dx <- x - sum(w * x) / total
-      dy <- y - sum(w * y) / total
-      # Separate square roots avoid underflow in the variance product.
-      r <- sum(w * dx * dy) / sqrt(sum(w * dx^2)) / sqrt(sum(w * dy^2))
+      if (!is.finite(total)) {
+        w <- w / max(w)
+        total <- sum(w)
+      }
+      if (weight_type == "analytic") {
+        w <- w / (total / length(w))
+        total <- length(w)
+      }
+      centered <- function(v) {
+        m <- sum(w * v) / total
+        scale <- max(abs(v - m))
+        if (
+          !is.finite(m) ||
+            !is.finite(scale) ||
+            scale > 1e150 ||
+            (scale > 0 && scale < 1e-150)
+        ) {
+          v <- pwcorr_rescale(v)
+          m <- sum(w * v) / total
+        }
+        v - m
+      }
+      dx <- centered(x)
+      dy <- centered(y)
+      if (weight_type == "frequency" && total > 1e150) {
+        w <- w / max(w)
+      }
+      xx <- sum(w * dx^2)
+      yy <- sum(w * dy^2)
+      xy <- sum(w * dx * dy)
+      r <- if (is.finite(xx * yy) && xx * yy >= .Machine$double.xmin) {
+        xy / sqrt(xx * yy)
+      } else {
+        xy / sqrt(xx) / sqrt(yy)
+      }
     }
   }
   if (!is.finite(r)) {
     r <- NA_real_
   }
-  p <- if (is.na(r) || n < 3) {
+  if (method == "spearman" && n >= 2 && is.na(r)) {
+    r <- 1
+  }
+  p <- if (is.na(r) || n < 2) {
     NA_real_
   } else if (method == "spearman") {
     spearman_p(rank(x[ok]), rank(y[ok]), r)
+  } else if (n == 2) {
+    1
   } else if (abs(r) >= 1) {
     0
   } else {
@@ -440,6 +503,9 @@ spearman_p <- function(x, y, rho) {
     lower <- stats::pnorm(statistic)
     upper <- stats::pnorm(-statistic)
   } else {
+    if (min(fit$alpha, fit$beta) < 1e-10) {
+      return(1)
+    }
     lower <- stats::pbeta(fit$stat, fit$alpha, fit$beta)
     upper <- stats::pbeta(fit$stat, fit$alpha, fit$beta, lower.tail = FALSE)
   }
@@ -478,10 +544,16 @@ spearman_beta_fit <- function(x, y) {
     4 * m1 * m3 -
     6 * m1^2 * m2 -
     m1^4
-  g3 <- m3 / sqrt(m2)^3
+  if (m2 == 0) {
+    return(NULL)
+  }
+  root <- sqrt(m2)
+  g3 <- m3 / (root * root * root)
   g4 <- m4 / m2^2
-  r <- 6 * (g4 - g3^2 - 1) / (6 + 3 * g3^2 - 2 * g4)
-  d <- 1 - 24 * (r + 1) / ((r + 2) * (r + 3) * g4 - 3 * (r - 6) * (r + 1))
+  # Stata divides before applying the leading multiplier. Rounding here
+  # can change a symmetric fit through the square root of the discriminant.
+  r <- 6 * ((g4 - g3^2 - 1) / (6 + 3 * g3^2 - 2 * g4))
+  d <- 1 - 24 * ((r + 1) / ((r + 2) * (r + 3) * g4 - 3 * (r - 6) * (r + 1)))
   # A negative discriminant gives a symmetric beta distribution.
   d <- sqrt(max(d, 0))
   shape <- (r / 2) * if (g3 > 0) c(1 - d, 1 + d) else c(1 + d, 1 - d)
@@ -506,12 +578,15 @@ spearman_beta_fit <- function(x, y) {
 spearman_power_sums <- function(x) {
   x <- sort(x)
   lag <- function(v) c(0, v[-length(v)])
+  # Stata stores recursive results as doubles at each step.
+  running <- function(v) Reduce(`+`, v, accumulate = TRUE)
+  fold <- function(v) Reduce(`+`, v, init = 0)
   s1 <- cumsum(x)
   s2 <- cumsum(x^2)
   s3 <- cumsum(x^3)
-  xx <- cumsum(x * lag(s1))
-  x2x <- cumsum(x * (lag(s2) + x * lag(s1)))
-  xxx <- cumsum(x * lag(xx))
+  xx <- running(x * lag(s1))
+  x2x <- running(x * (lag(s2) + x * lag(s1)))
+  xxx <- running(x * lag(xx))
   list(
     mean = mean(x),
     sd2 = stats::var(x),
@@ -519,10 +594,10 @@ spearman_power_sums <- function(x) {
     x4 = sum(x^4),
     x2x = x2x[[length(x)]],
     xxx = xxx[[length(x)]],
-    x3x = sum(x * (lag(s3) + x^2 * lag(s1))),
-    x2x2 = sum(x^2 * lag(s2)),
-    x2xx = sum(x * (lag(x2x) + x * lag(xx))),
-    xxxx = sum(x * lag(xxx))
+    x3x = fold(x * (lag(s3) + x^2 * lag(s1))),
+    x2x2 = fold(x^2 * lag(s2)),
+    x2xx = fold(x * (lag(x2x) + x * lag(xx))),
+    xxxx = fold(x * lag(xxx))
   )
 }
 
@@ -539,12 +614,63 @@ pwcorr_rescale <- function(x) {
   if (is.finite(scale) && scale > 0) centered / scale else centered
 }
 
-pwcorr_long <- function(columns, w, method, weight_type, adjust = "none") {
+# With one residual degree of freedom the Pearson tail is sensitive to a
+# single rounding bit near |r| = 1. Reproduce matrix accum and Stata's
+# population-to-sample covariance correction before calculating that tail.
+pearson_three <- function(x, y, weights, type, fallback) {
+  keep <- !is.na(x) & !is.na(y)
+  x <- as.double(x[keep])
+  y <- as.double(y[keep])
+  w <- if (is.null(weights)) rep(1, length(x)) else weights[keep]
+  if (type == "analytic") {
+    w <- w / (sum(w) / 3)
+  }
+  x <- x - sum(w * x) / 3
+  y <- y - sum(w * y) / 3
+  covariance <- function(a, b) Reduce(`+`, w * a * b) / 3 * 1.5
+  scale <- sqrt(covariance(x, x)) * sqrt(covariance(y, y))
+  if (!is.finite(scale) || scale == 0) {
+    return(fallback)
+  }
+  max(-1, min(1, covariance(x, y) / scale))
+}
+
+pwcorr_long <- function(
+  columns,
+  w,
+  method,
+  weight_type,
+  adjust = "none",
+  shared = FALSE,
+  p_value = TRUE
+) {
   variables <- names(columns)
   pairs <- utils::combn(length(variables), 2L)
   if (method == "pearson") {
-    results <- pwcorr_pearson_pairs(columns, w, weight_type)
-    p <- pwcorr_pearson_p(results$r, results$n)
+    results <- if (shared) {
+      pwcorr_listwise(unname(columns))
+    } else {
+      pwcorr_pearson_pairs(columns, w, weight_type)
+    }
+    sensitive <- which(
+      results$n == 3 & abs(results$r) > 1 - sqrt(.Machine$double.eps)
+    )
+    if (length(sensitive)) {
+      if (shared) {
+        complete <- Reduce(`&`, lapply(columns, Negate(is.na)))
+        columns <- lapply(columns, `[`, complete)
+      }
+      for (j in sensitive) {
+        results$r[j] <- pearson_three(
+          columns[[pairs[1L, j]]],
+          columns[[pairs[2L, j]]],
+          w,
+          weight_type,
+          results$r[j]
+        )
+      }
+    }
+    p <- if (p_value) pwcorr_pearson_p(results$r, results$n) else NULL
   } else {
     results <- pwcorr_spearman(unname(columns))
     p <- results$p
@@ -553,6 +679,9 @@ pwcorr_long <- function(columns, w, method, weight_type, adjust = "none") {
   n <- results$n
   if (is.null(w) || weight_type == "analytic") {
     n <- as.integer(n)
+  }
+  if (p_value && any(n == 2 & !is.na(r))) {
+    cli::cli_warn("Stata p-values with only two observations are unreliable.")
   }
   # Like Stata, adjust for every pair in the table, not only defined p-values.
   k <- ncol(pairs)
@@ -587,6 +716,7 @@ pwcorr_pearson_pairs <- function(columns, w, weight_type) {
 # Two-sided t-test p-values, as pwcorr_pair() gives for Pearson pairs.
 pwcorr_pearson_p <- function(r, n) {
   p <- rep(NA_real_, length(r))
+  p[!is.na(r) & n == 2] <- 1
   defined <- !is.na(r) & n >= 3
   perfect <- defined & abs(r) >= 1
   p[perfect] <- 0
@@ -597,7 +727,7 @@ pwcorr_pearson_p <- function(r, n) {
   p
 }
 
-pwcorr_wide <- function(columns, w, method) {
+pwcorr_wide <- function(columns, w, method, weight_type) {
   variables <- names(columns)
   size <- length(variables)
   matrix <- matrix(NA_real_, size, size)
@@ -606,7 +736,7 @@ pwcorr_wide <- function(columns, w, method) {
     pairs <- utils::combn(size, 2L)
     # Pairs (i, j) with i < j fill the lower triangle at [j, i].
     matrix[cbind(pairs[2L, ], pairs[1L, ])] <- if (method == "pearson") {
-      pwcorr_pearson_pairs(columns, w, "frequency")$r
+      pwcorr_pearson_pairs(columns, w, weight_type)$r
     } else {
       pwcorr_spearman(unname(columns))$r
     }

@@ -100,7 +100,7 @@ the denominators.
 ## Handle empty and all-missing measurements
 
 An empty input and an all-missing measurement have no observed values.
-They retain `n = 0` and undefined statistics, including `sum = NA`:
+They retain `n = 0`, `sum = 0` and an undefined mean.
 
 ```{r empty}
 survey |>
@@ -108,8 +108,8 @@ survey |>
   summ(score, .stat = c("n", "sum", "mean"))
 ```
 
-Entirely missing summary columns emit a warning. A row sum follows a different
-convention: adding no observed items gives zero. A row mean stays missing.
+Entirely missing summary columns emit a warning. Row sums also give zero
+when no items are observed. A row mean stays missing.
 
 ```{r missing-row}
 tibble(item1 = c(NA_real_, 4), item2 = c(NA_real_, 6)) |>
@@ -137,10 +137,11 @@ imported <- tibble(
   )
 )
 
-imported |> fre(answer)
+imported |> fre(answer, .missing = TRUE)
 ```
 
-Tabulations recognise ordinary, tagged and SPSS user-missing values as missing.
+Tables omit empty strings, ordinary, tagged and SPSS missing values by default.
+With `.missing = TRUE`, distinct Stata tags form separate categories.
 Numeric summaries exclude them from calculations. `decode()` reads value
 labels, but does not itself turn every labelled refusal into ordinary `NA`.
 For calculations outside haven-aware functions, explicitly normalise special

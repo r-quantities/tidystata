@@ -41,7 +41,7 @@ test_that("empty and missing labelled inputs retain containers and counts", {
     } else {
       input
     }
-    counts <- tab(input, x)
+    counts <- tab(.missing = TRUE, input, x)
     expect_identical(class(counts), class(input))
     expect_equal(counts$n, 2)
     expect_true(all(is.na(counts$valid)))
@@ -51,10 +51,14 @@ test_that("empty and missing labelled inputs retain containers and counts", {
     expect_equal(variables(input)$label, "Answer")
     empty <- input[0, , drop = FALSE]
     expect_message(empty_summary <- summ(empty, x), "labelled variable")
-    for (result in list(tab(empty, x), empty_summary, codebook(empty))) {
+    for (result in list(
+      tab(.missing = TRUE, empty, x),
+      empty_summary,
+      codebook(empty)
+    )) {
       expect_identical(class(result), class(input))
     }
-    expect_equal(sum(tab(empty, x)$n), 0)
+    expect_equal(sum(tab(.missing = TRUE, empty, x)$n), 0)
     expect_equal(codebook(empty)$n, 0)
     expect_identical(input, before)
   }

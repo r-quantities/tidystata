@@ -35,6 +35,8 @@
 /book/
 /data-raw/findit/
 /data-raw/stata-parity/
+/data-raw/stata-validation/
+/Rplots.pdf
 
 # Website reference chapters are regenerated from the installed catalogue.
 /vignettes/articles/stata-*.Rmd

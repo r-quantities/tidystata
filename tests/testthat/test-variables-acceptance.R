@@ -526,7 +526,19 @@ inspect_metadata_add(
   }
 )
 stopifnot(length(inspect_metadata_cases) == 100L)
-for (i in seq_along(inspect_metadata_cases)) {
+# Keep stable IDs when selecting the CRAN examples. Exercise each branch
+# of the listing contract, including imported labels and malformed inputs.
+metadata_ids <- seq_along(inspect_metadata_cases)
+if (stress_tier() == "cran") {
+  metadata_ids <- c(
+    c(1, 7, 12, 14, 19, 25), # column classes
+    c(26:29, 31, 36, 38), # normalization
+    c(42, 49, 52, 54, 57), # selection and renaming
+    c(61:65, 67, 69, 71:74, 79), # containers and metadata sources
+    c(86, 89, 90, 95, 96, 99) # invalid selections and downstream use
+  )
+}
+for (i in metadata_ids) {
   local({
     case <- inspect_metadata_cases[[i]]
     test_that(sprintf("variables coverage %03d: %s", i, case$title), {
@@ -1009,7 +1021,16 @@ inspect_search_add(
   }
 )
 stopifnot(length(inspect_search_cases) == 100L)
-for (i in seq_along(inspect_search_cases)) {
+search_ids <- seq_along(inspect_search_cases)
+if (stress_tier() == "cran") {
+  search_ids <- c(
+    c(1, 4:6, 8, 10, 13, 16, 18, 20, 25, 27, 30, 40), # pattern families
+    c(41, 46, 50, 53, 54, 56, 59, 64, 65), # labels and selection
+    c(71:73, 78, 81:86), # invalid inputs
+    c(88:90, 93, 94, 96:98) # metadata and pipelines
+  )
+}
+for (i in search_ids) {
   local({
     case <- inspect_search_cases[[i]]
     test_that(

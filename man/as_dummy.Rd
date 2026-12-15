@@ -50,7 +50,8 @@ labelled vectors, \code{.names = "value"} uses the codes, such as \code{region_1
 \code{.names = "label"} uses value labels, such as \verb{region_Europe & C. Asia}.
 Label text is used as is, so names may require backticks when referenced.
 Naming does not change the categories or the indicators' label attributes.
-Missing values include tagged and SPSS user-missing values. A selected
+Missing values include empty strings, tagged missing values and SPSS
+user-missing codes. A selected
 column with no observed categories adds no indicators. New names must
 not collide with retained columns; source names may be reused when
 \code{.remove = TRUE}. Grouping keys cannot be removed. A positive-row data.table

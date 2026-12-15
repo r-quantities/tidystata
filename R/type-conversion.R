@@ -211,6 +211,69 @@ destring_text <- function(x, ignore = NULL) {
       x <- gsub(char, "", x, fixed = TRUE)
     }
   }
+  dict <- conversion_dictionary(x)
+  if (!is.null(dict)) {
+    parsed <- destring_parse(dict$keys)
+    invalid <- integer()
+    if (length(parsed$invalid)) {
+      bad <- logical(length(dict$keys))
+      bad[parsed$invalid] <- TRUE
+      invalid <- which(bad[dict$index])
+    }
+    return(list(values = parsed$values[dict$index], invalid = invalid))
+  }
+  destring_parse(x)
+}
+
+# Extend the prefix dictionary if only a few values arrive late. Bound
+# both the dictionary and the extra work on high-cardinality input.
+conversion_dictionary <- function(x) {
+  if (length(x) < 10000L) {
+    return(NULL)
+  }
+  size <- min(length(x), 262144L)
+  keys <- unique(x[seq_len(size)])
+  if (length(keys) > size / 2) {
+    return(NULL)
+  }
+  if (is.character(keys) && any(Encoding(keys) == "bytes")) {
+    return(NULL)
+  }
+  index <- match(x, keys)
+  if (anyNA(index)) {
+    unmatched <- is.na(index)
+    if (sum(unmatched) > 131072L) {
+      return(NULL)
+    }
+    late <- which(unmatched)
+    values <- x[late]
+    if (is.character(values) && any(Encoding(values) == "bytes")) {
+      return(NULL)
+    }
+    extra <- unique(values)
+    index[late] <- length(keys) + match(values, extra)
+    keys <- c(keys, extra)
+  }
+  list(keys = keys, index = index)
+}
+
+destring_parse <- function(x) {
+  if (length(x) >= 10000L && plain_decimal_text(x)) {
+    return(list(values = as.numeric(x), invalid = integer()))
+  }
+  if (
+    length(x) >= 10000L &&
+      all(
+        is.na(x) |
+          grepl(
+            "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?\\z",
+            x,
+            perl = TRUE
+          )
+      )
+  ) {
+    return(list(values = as.numeric(x), invalid = integer()))
+  }
   values <- rep(NA_real_, length(x))
   number <- grepl(destring_pattern, x, perl = TRUE)
   values[number] <- as.numeric(gsub(
@@ -274,7 +337,8 @@ encode <- function(x) {
     codes <- as.integer(x)
   } else {
     x <- enc2utf8(vctrs::vec_data(x))
-    labels <- sort(unique(x[!is.na(x) & x != ""]), method = "radix")
+    keys <- unique(x)
+    labels <- sort(keys[!is.na(keys) & keys != ""], method = "radix")
     codes <- match(x, labels)
   }
   haven::labelled(
@@ -304,13 +368,25 @@ tostring <- function(x) {
   } else if (inherits(x, c("units", "difftime"))) {
     x <- as.numeric(x)
   }
+  dict <- if (is.double(x) && is.null(attributes(x))) conversion_dictionary(x)
+  if (!is.null(dict)) {
+    # Materialize deferred character conversion before expanding the keys.
+    # Original missing positions are restored below.
+    out <- paste0(tostring_values(dict$keys))[dict$index]
+  } else {
+    out <- tostring_values(x)
+  }
+  out[missing_value] <- NA_character_
+  out
+}
+
+tostring_values <- function(x) {
   out <- as.character(x)
   if (is.numeric(x) && !is.object(x)) {
     # Rewrite exponents with the same 15 significant digits as as.character().
     exponent <- which(is.finite(x) & grepl("e", out, fixed = TRUE))
     out[exponent] <- tostring_fixed(x[exponent])
   }
-  out[missing_value] <- NA_character_
   out
 }
 

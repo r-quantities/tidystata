@@ -68,7 +68,7 @@ test_that("pwcorr() selects numeric columns and validates input", {
   perfect <- tibble::tibble(x = c(1, 2, 3), y = c(2, 4, 6))
   expect_equal(pwcorr(perfect)$p, 0)
   two <- tibble::tibble(x = c(1, 2), y = c(2, 1))
-  expect_true(is.na(pwcorr(two)$p))
+  expect_warning(expect_equal(pwcorr(two)$p, 1), "two observations")
 
   wide_clash <- tibble::tibble(variable = 1:3, x = c(1, 3, 2))
   expect_error(pwcorr(wide_clash, .wide = TRUE), "rename the variable")
@@ -150,15 +150,17 @@ test_that("pwcorr() drops SPSS user-missing codes and ranges", {
 
 test_that("weighted pwcorr() ignores zero-weight arithmetic", {
   data <- data.frame(x = c(1, 2, 1e200), y = c(1, 2, 3), w = c(1, 1, 0))
-  frequency <- pwcorr(data, x, y, .wt = w)
+  expect_warning(frequency <- pwcorr(data, x, y, .wt = w), "two observations")
   expect_equal(frequency$r, stats::cor(data$x[1:2], data$y[1:2]))
   expect_equal(frequency$n, 2)
-  expect_true(is.na(frequency$p))
-  analytic <- pwcorr(data, x, y, .wt = w, .wt_type = "analytic")
+  expect_equal(frequency$p, 1)
+  expect_warning(
+    analytic <- pwcorr(data, x, y, .wt = w, .wt_type = "analytic"),
+    "two observations"
+  )
   expect_equal(analytic$r, 1)
-  # Analytic n counts complete rows, including the zero-weight row.
-  expect_identical(analytic$n, 3L)
-  expect_equal(analytic$p, 0)
+  expect_identical(analytic$n, 2L)
+  expect_equal(analytic$p, 1)
   expect_equal(pwcorr(data, x, y, .wt = w, .wide = TRUE)$x[2], 1)
 })
 
@@ -175,7 +177,7 @@ test_that("analytic pwcorr() is invariant to large common weight scales", {
   }
 })
 
-test_that("weighted pwcorr() retains missing and all-zero group counts", {
+test_that("weighted pwcorr() omits missing weights and all-zero groups", {
   data <- data.frame(
     g = rep(c("observed", "zero"), each = 4),
     x = c(1, 2, 3, NA, 1, 2, 3, 4),
@@ -184,13 +186,16 @@ test_that("weighted pwcorr() retains missing and all-zero group counts", {
   )
   for (type in c("frequency", "analytic")) {
     expect_message(
-      out <- pwcorr(data, x, y, .by = g, .wt = w, .wt_type = type),
+      expect_warning(
+        out <- pwcorr(data, x, y, .by = g, .wt = w, .wt_type = type),
+        if (type == "analytic") "two observations" else NA
+      ),
       "Excluded 1 row"
     )
-    expect_equal(out$n, if (type == "frequency") c(3, 0) else c(3, 3))
+    expect_equal(out$n, if (type == "frequency") 3 else 2)
     expect_equal(out$r[1], -1)
-    expect_true(is.na(out$r[2]))
-    expect_true(is.na(out$p[2]))
+    expect_identical(out$g, "observed")
+    expect_equal(out$p, if (type == "frequency") 0 else 1)
   }
 })
 
@@ -209,29 +214,18 @@ test_that("weighted pwcorr() is invariant to finite variable scales", {
 })
 
 
-test_that("weighted pwcorr() preserves representable gaps after translation", {
-  offsets <- c(0, 1e16)
-  for (y in list(c(1, 2, 4), c(2, 5, 3))) {
-    x <- c(0, 2, 6)
-    expected <- stats::cor(x, y)
-    for (x_offset in offsets) {
-      for (y_offset in offsets) {
-        # Every translated gap remains exactly representable at this offset.
-        translated_y <- 2 * y
-        data <- data.frame(
-          x = x + x_offset,
-          y = translated_y + y_offset,
-          w = rep(1, 3)
-        )
-        out <- pwcorr(data, x, y, .wt = w)
-        expect_equal(out$r, expected)
-        statistic <- expected * sqrt(1 / (1 - expected^2))
-        expected_p <- if (abs(expected) >= 1) {
-          0
-        } else {
-          2 * stats::pt(abs(statistic), df = 1, lower.tail = FALSE)
+test_that("weighted pwcorr() rounds the original-scale center like Stata", {
+  ref <- stata_fixture("boundaries")
+  for (k in 0:1) {
+    for (i in 0:1) {
+      for (j in 0:1) {
+        y <- if (k == 0) c(2, 4, 8) else c(4, 10, 6)
+        data <- data.frame(x = c(0, 2, 6) + i * 1e16, y = y + j * 1e16)
+        out <- pwcorr(data, x, y, .wt = 1)
+        for (stat in c("r", "p")) {
+          key <- paste0("shift_", stat, k, i, j)
+          expect_stata_equal(out[[stat]], ref$value[ref$test == key])
         }
-        expect_equal(out$p, expected_p)
         expect_equal(out$n, 3)
       }
     }
@@ -400,7 +394,7 @@ test_that("native Spearman pairs reproduce the per-pair calculation exactly", {
     constant = rep(2, 23)
   )
   pairs <- utils::combn(length(columns), 2L)
-  got <- pwcorr_spearman(unname(columns))
+  expect_warning(got <- pwcorr_spearman(unname(columns)), "constant ranks")
   expected <- lapply(seq_len(ncol(pairs)), function(k) {
     pwcorr_pair(
       columns[[pairs[1L, k]]],
@@ -418,7 +412,7 @@ test_that("native Spearman pairs reproduce the per-pair calculation exactly", {
   expect_identical(got$p, vapply(expected, `[[`, numeric(1), "p"))
   small <- pwcorr_spearman(list(c(1, 2, NA, 4), c(2, NA, 3, 1)))
   expect_identical(small$n, 2)
-  expect_identical(small$p, NA_real_)
+  expect_equal(small$p, 2 * stats::pnorm(-1))
 })
 
 test_that("integer and logical columns correlate in place like their doubles", {
@@ -432,7 +426,7 @@ test_that("integer and logical columns correlate in place like their doubles", {
   for (args in list(
     list(),
     list(.method = "spearman"),
-    list(.wt = quote(w)),
+    list(.wt = quote(2 * w)),
     list(.wt = quote(w), .wt_type = "analytic", .listwise = TRUE),
     list(.wide = TRUE, .method = "spearman")
   )) {
