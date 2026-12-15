@@ -352,22 +352,22 @@ double summary_weighted_average(const std::vector<summary_weighted_value>& entri
         if (power == 0) return entry.value;
         return R_pow(entry.value - center, power);
     };
-    long double total = 0;
+    stata_accumulator total;
     for (const auto& entry : entries) {
         const double term = entry.raw * value_of(entry);
-        total += term;
+        total.add(term);
     }
-    const double numerator = summary_sum(total);
+    const double numerator = summary_sum(total.value());
     if (std::isfinite(numerator) && std::isfinite(raw_total) && numerator != 0) {
         return numerator / raw_total;
     }
-    total = 0;
+    stata_accumulator normalized;
     for (const auto& entry : entries) {
         const double value = value_of(entry);
         const double term = std::isinf(value) ? value : entry.probability * value;
-        total += term;
+        normalized.add(term);
     }
-    return summary_sum(total);
+    return summary_sum(normalized.value());
 }
 
 void summary_weighted_sort(std::vector<summary_weighted_value>& entries,
@@ -457,7 +457,7 @@ double summary_weighted_quantile(const std::vector<summary_weighted_value>& sort
         const R_xlen_t n = Rf_xlength(loc);
         double maximum_weight = 0;
         double minimum_positive = R_PosInf;
-        long double numerator = 0, denominator = 0;
+        stata_accumulator numerator, denominator;
         for (R_xlen_t i = 0; i < n; ++i) {
             const double w = raw_weights[rows[i] - 1];
             if (!std::isfinite(w) || w < 0) stop("Weights must be finite and nonnegative.");
@@ -465,30 +465,30 @@ double summary_weighted_quantile(const std::vector<summary_weighted_value>& sort
             if (mean_only && w > 0) {
                 minimum_positive = std::min(minimum_positive, w);
                 const double product = w * values[rows[i] - 1];
-                numerator += product;
-                denominator += w;
+                numerator.add(product);
+                denominator.add(w);
             }
         }
         // Match the direct ratio in summary_weighted_average. Preserve its
         // normalized fallback for cancellation, overflow and weight underflow.
         if (mean_only && maximum_weight > 0 &&
             (!analytic || minimum_positive / maximum_weight >= DBL_MIN)) {
-            const double sum = summary_sum(numerator);
-            const double mass = summary_sum(denominator);
+            const double sum = summary_sum(numerator.value());
+            const double mass = summary_sum(denominator.value());
             if (std::isfinite(sum) && sum != 0 && std::isfinite(mass)) {
                 REAL(VECTOR_ELT(out, 0))[g] = sum / mass;
                 continue;
             }
         }
         if (maximum_weight == 0) maximum_weight = 1;
-        long double mass_sum = 0;
+        stata_accumulator mass_sum;
         for (R_xlen_t i = 0; i < n; ++i) {
             const double normalized = raw_weights[rows[i] - 1] / maximum_weight;
-            mass_sum += normalized;
+            mass_sum.add(normalized);
         }
-        const double mass = summary_sum(mass_sum);
+        const double mass = summary_sum(mass_sum.value());
         entries.clear();
-        long double raw_sum = 0, value_sum = 0;
+        stata_accumulator raw_sum, value_sum;
         double minimum = R_PosInf, maximum = R_NegInf;
         for (R_xlen_t i = 0; i < n; ++i) {
             const R_xlen_t row = rows[i] - 1;
@@ -499,17 +499,17 @@ double summary_weighted_quantile(const std::vector<summary_weighted_value>& sort
             const double probability = normalized / mass;
             const double value = has_values ? values[row] : NA_REAL;
             entries.push_back({value, raw, probability, i});
-            raw_sum += raw;
+            raw_sum.add(raw);
             if (request.sum && has_values) {
                 const double product = raw * value;
-                value_sum += product;
+                value_sum.add(product);
             }
             if (has_values) {
                 if (value < minimum || ISNAN(value)) minimum = value;
                 if (value > maximum || ISNAN(value)) maximum = value;
             }
         }
-        const double raw_total = summary_sum(raw_sum);
+        const double raw_total = summary_sum(raw_sum.value());
         const double total = analytic ? static_cast<double>(entries.size()) : raw_total;
         const bool has = has_values && n > 0 && total > 0;
         const double center = has && (request.mean || request.spread) ?
@@ -555,7 +555,7 @@ double summary_weighted_quantile(const std::vector<summary_weighted_value>& sort
             const std::string& name = request.names[j];
             double result = NA_REAL;
             if (name == "n") result = total;
-            else if (name == "sum" && has_values) result = summary_sum(value_sum);
+            else if (name == "sum" && has_values) result = summary_sum(value_sum.value());
             else if (has) {
                 if (quantile_index[j]) result = quantiles[quantile_index[j] - 1];
                 else if (name == "mean") result = center;

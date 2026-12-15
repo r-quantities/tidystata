@@ -622,7 +622,7 @@ pearson_three <- function(x, y, weights, type, fallback) {
   x <- as.double(x[keep])
   y <- as.double(y[keep])
   w <- if (is.null(weights)) rep(1, length(x)) else weights[keep]
-  total <- if (length(x) == 3L && !isTRUE(.Machine$sizeof.longdouble > 0)) {
+  total <- if (length(x) == 3L && !isTRUE(.Machine$sizeof.longdouble > 8)) {
     pearson_sum_three
   } else {
     sum
@@ -641,7 +641,7 @@ pearson_three <- function(x, y, weights, type, fallback) {
 }
 
 # Recover the rounding error of each addition before rounding the final
-# three-term sum. Used on builds of R whose sum() accumulates in double.
+# three-term sum when R has no extended accumulator.
 pearson_sum_three <- function(x) {
   first <- x[[1L]] + x[[2L]]
   total <- first + x[[3L]]

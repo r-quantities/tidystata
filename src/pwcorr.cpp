@@ -135,10 +135,15 @@ double pwcorr_weighted(const numeric_view& x, const numeric_view& y, const doubl
     if (wx.empty()) return NA_REAL;
     // matrix accum, deviations: round each normalized product and the
     // total before subtracting the center on the original measurement scale.
-    double total = pwcorr_sum_of(wx, wx.size());
+    auto weight_total = [&]() {
+        stata_accumulator sum;
+        for (double value : wx) sum.add(value);
+        return pwcorr_sum(sum.value());
+    };
+    double total = weight_total();
     if (!std::isfinite(total)) {
         for (double& value : wx) value /= largest;
-        total = pwcorr_sum_of(wx, wx.size());
+        total = weight_total();
     }
     if (!frequency) {
         const double average = total / wx.size();
@@ -146,17 +151,18 @@ double pwcorr_weighted(const numeric_view& x, const numeric_view& y, const doubl
         total = wx.size();
     }
     auto center = [&](std::vector<double>& values) {
-        long double sum = 0;
-        for (size_t i = 0; i < wx.size(); ++i) sum += wx[i] * values[i];
-        double mean = pwcorr_sum(sum) / total;
+        auto weighted_sum = [&]() {
+            stata_accumulator sum;
+            for (size_t i = 0; i < wx.size(); ++i) sum.add(wx[i] * values[i]);
+            return pwcorr_sum(sum.value());
+        };
+        double mean = weighted_sum() / total;
         double scale = 0;
         for (double value : values) scale = std::max(scale, std::fabs(value - mean));
         if (!std::isfinite(mean) || !std::isfinite(scale) || scale > 1e150 ||
             (scale > 0 && scale < 1e-150)) {
             pwcorr_rescale(values);
-            sum = 0;
-            for (size_t i = 0; i < wx.size(); ++i) sum += wx[i] * values[i];
-            mean = pwcorr_sum(sum) / total;
+            mean = weighted_sum() / total;
         }
         return mean;
     };
@@ -165,18 +171,21 @@ double pwcorr_weighted(const numeric_view& x, const numeric_view& y, const doubl
     if (frequency && total > 1e150) {
         for (double& value : wx) value /= largest;
     }
-    long double xy = 0, xx = 0, yy = 0;
+    stata_accumulator xy, xx, yy;
     for (size_t i = 0; i < wx.size(); ++i) {
         const double dx = xs[i] - mx;
         const double dy = ys[i] - my;
-        xy += wx[i] * dx * dy;
-        xx += wx[i] * (dx * dx);
-        yy += wx[i] * (dy * dy);
+        xy.add(wx[i] * dx * dy);
+        xx.add(wx[i] * (dx * dx));
+        yy.add(wx[i] * (dy * dy));
     }
-    const double product = pwcorr_sum(xx) * pwcorr_sum(yy);
+    const double cross = pwcorr_sum(xy.value());
+    const double x_sq = pwcorr_sum(xx.value());
+    const double y_sq = pwcorr_sum(yy.value());
+    const double product = x_sq * y_sq;
     if (std::isfinite(product) && product >= DBL_MIN)
-        return pwcorr_sum(xy) / r_sqrt(product);
-    return pwcorr_sum(xy) / r_sqrt(pwcorr_sum(xx)) / r_sqrt(pwcorr_sum(yy));
+        return cross / r_sqrt(product);
+    return cross / r_sqrt(x_sq) / r_sqrt(y_sq);
 }
 
 // rank(x): average ranks of tied values, as (i + j + 2) / 2.
