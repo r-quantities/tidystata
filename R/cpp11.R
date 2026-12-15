@@ -140,12 +140,12 @@ row_min_dbl <- function(tb) {
   .Call(`_tidystata_row_min_dbl`, tb)
 }
 
-row_sum_dbl <- function(tb, na_rm) {
-  .Call(`_tidystata_row_sum_dbl`, tb, na_rm)
+row_sum_dbl <- function(tb, na_rm, extended) {
+  .Call(`_tidystata_row_sum_dbl`, tb, na_rm, extended)
 }
 
-row_mean_dbl <- function(tb, na_rm) {
-  .Call(`_tidystata_row_mean_dbl`, tb, na_rm)
+row_mean_dbl <- function(tb, na_rm, extended) {
+  .Call(`_tidystata_row_mean_dbl`, tb, na_rm, extended)
 }
 
 row_na_count <- function(tb, masks) {

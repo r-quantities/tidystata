@@ -79,9 +79,9 @@ writable::doubles row_extreme(list tb, bool maximum)
     return row_extreme(tb, false);
 }
 
-// Like rowSums(na.rm = TRUE) and rowMeans(na.rm = TRUE): accumulate column by
-// column in long double and divide before rounding, so results are identical
-// without first copying the columns into a matrix.
+// Like base R, accumulate in column order using the precision configured
+// for this R build, without first copying the columns into a matrix.
+template <typename Accumulator>
 writable::doubles row_total(list tb, bool average, bool na_rm)
 {
     row_data data = row_columns(tb);
@@ -108,12 +108,12 @@ writable::doubles row_total(list tb, bool average, bool na_rm)
                 count += x != NA_INTEGER;
             }
             result[i] = row_defined(count, average ? 1 : 0, na_rm, data.columns.size())
-                ? static_cast<double>(average ? static_cast<long double>(sum) / count : sum)
+                ? static_cast<double>(average ? static_cast<Accumulator>(sum) / count : sum)
                 : NA_REAL;
         }
         return out;
     }
-    std::vector<long double> total(nrow, 0.0L);
+    std::vector<Accumulator> total(nrow, 0);
     std::vector<int> observed(nrow, 0);
     for (const numeric_view& column : data.columns) {
         for (R_xlen_t i = 0; i < nrow; ++i) {
@@ -133,14 +133,16 @@ writable::doubles row_total(list tb, bool average, bool na_rm)
     return out;
 }
 
-[[cpp11::register]] writable::doubles row_sum_dbl(list tb, bool na_rm)
+[[cpp11::register]] writable::doubles row_sum_dbl(list tb, bool na_rm, bool extended)
 {
-    return row_total(tb, false, na_rm);
+    return extended ? row_total<long double>(tb, false, na_rm) :
+        row_total<double>(tb, false, na_rm);
 }
 
-[[cpp11::register]] writable::doubles row_mean_dbl(list tb, bool na_rm)
+[[cpp11::register]] writable::doubles row_mean_dbl(list tb, bool na_rm, bool extended)
 {
-    return row_total(tb, true, na_rm);
+    return extended ? row_total<long double>(tb, true, na_rm) :
+        row_total<double>(tb, true, na_rm);
 }
 
 // Number of missing values in each row. Columns flagged in `masks` are

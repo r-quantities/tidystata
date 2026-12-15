@@ -31,7 +31,10 @@ profile_data <- function(.data, ...) {
   if (!missing(...)) {
     data <- select_or_transmute(data, ...)
   }
-  batch <- codebook_batch(data, TRUE)
+  # A noLD build of base R accumulates SD in double. Keep the native count
+  # batch and use the same numeric calculations as the narrow profile.
+  native_numeric <- isTRUE(.Machine$sizeof.longdouble > 0)
+  batch <- codebook_batch(data, native_numeric)
   meta <- codebook_table(data, TRUE, batch)
   schema <- tibble::tibble(
     mean = double(),
@@ -56,7 +59,7 @@ profile_data <- function(.data, ...) {
   # For short survey columns, constructing thousands of single-row tibbles
   # costs more than computing the statistics. Fill the typed schema directly.
   if (length(data) >= 256L && nrow(data) <= 4096L) {
-    stats <- profile_wide(data, schema, batch)
+    stats <- profile_wide(data, schema, if (native_numeric) batch else NULL)
   } else {
     rows <- unname(lapply(data, profile_variable))
     stats <- vctrs::vec_rbind(!!!rows, .ptype = schema)
@@ -90,7 +93,10 @@ profile_wide <- function(data, schema, batch) {
       vctrs::vec_rbind(!!!rows, .ptype = schema)
     )
   }
-  numeric <- which(plain & vapply(data, is.double, logical(1)))
+  numeric <- setdiff(
+    which(plain & vapply(data, is.numeric, logical(1))),
+    batch$index
+  )
   if (length(numeric)) {
     values <- vapply(
       data[numeric],

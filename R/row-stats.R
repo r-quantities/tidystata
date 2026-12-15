@@ -633,8 +633,12 @@ row_numeric_summary <- function(
     columns <- row_kernel_columns(data)
     switch(
       operation,
-      sum = row_sum_dbl(columns, na.rm),
-      mean = row_mean_dbl(columns, na.rm),
+      sum = row_sum_dbl(columns, na.rm, isTRUE(.Machine$sizeof.longdouble > 0)),
+      mean = row_mean_dbl(
+        columns,
+        na.rm,
+        isTRUE(.Machine$sizeof.longdouble > 0)
+      ),
       median = row_median_dbl(columns, na.rm),
       var = row_var_dbl(columns, na.rm),
       sd = row_sd_dbl(columns, na.rm)

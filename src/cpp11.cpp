@@ -251,17 +251,17 @@ extern "C" SEXP _tidystata_row_min_dbl(SEXP tb) {
   END_CPP11
 }
 // row_stat.cpp
-writable::doubles row_sum_dbl(list tb, bool na_rm);
-extern "C" SEXP _tidystata_row_sum_dbl(SEXP tb, SEXP na_rm) {
+writable::doubles row_sum_dbl(list tb, bool na_rm, bool extended);
+extern "C" SEXP _tidystata_row_sum_dbl(SEXP tb, SEXP na_rm, SEXP extended) {
   BEGIN_CPP11
-    return cpp11::as_sexp(row_sum_dbl(cpp11::as_cpp<cpp11::decay_t<list>>(tb), cpp11::as_cpp<cpp11::decay_t<bool>>(na_rm)));
+    return cpp11::as_sexp(row_sum_dbl(cpp11::as_cpp<cpp11::decay_t<list>>(tb), cpp11::as_cpp<cpp11::decay_t<bool>>(na_rm), cpp11::as_cpp<cpp11::decay_t<bool>>(extended)));
   END_CPP11
 }
 // row_stat.cpp
-writable::doubles row_mean_dbl(list tb, bool na_rm);
-extern "C" SEXP _tidystata_row_mean_dbl(SEXP tb, SEXP na_rm) {
+writable::doubles row_mean_dbl(list tb, bool na_rm, bool extended);
+extern "C" SEXP _tidystata_row_mean_dbl(SEXP tb, SEXP na_rm, SEXP extended) {
   BEGIN_CPP11
-    return cpp11::as_sexp(row_mean_dbl(cpp11::as_cpp<cpp11::decay_t<list>>(tb), cpp11::as_cpp<cpp11::decay_t<bool>>(na_rm)));
+    return cpp11::as_sexp(row_mean_dbl(cpp11::as_cpp<cpp11::decay_t<list>>(tb), cpp11::as_cpp<cpp11::decay_t<bool>>(na_rm), cpp11::as_cpp<cpp11::decay_t<bool>>(extended)));
   END_CPP11
 }
 // row_stat.cpp
@@ -327,12 +327,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"_tidystata_pwcorr_spearman",             (DL_FUNC) &_tidystata_pwcorr_spearman,             1},
     {"_tidystata_recode_apply",                (DL_FUNC) &_tidystata_recode_apply,                4},
     {"_tidystata_row_max_dbl",                 (DL_FUNC) &_tidystata_row_max_dbl,                 1},
-    {"_tidystata_row_mean_dbl",                (DL_FUNC) &_tidystata_row_mean_dbl,                2},
+    {"_tidystata_row_mean_dbl",                (DL_FUNC) &_tidystata_row_mean_dbl,                3},
     {"_tidystata_row_median_dbl",              (DL_FUNC) &_tidystata_row_median_dbl,              2},
     {"_tidystata_row_min_dbl",                 (DL_FUNC) &_tidystata_row_min_dbl,                 1},
     {"_tidystata_row_na_count",                (DL_FUNC) &_tidystata_row_na_count,                2},
     {"_tidystata_row_sd_dbl",                  (DL_FUNC) &_tidystata_row_sd_dbl,                  2},
-    {"_tidystata_row_sum_dbl",                 (DL_FUNC) &_tidystata_row_sum_dbl,                 2},
+    {"_tidystata_row_sum_dbl",                 (DL_FUNC) &_tidystata_row_sum_dbl,                 3},
     {"_tidystata_row_unique_dbl",              (DL_FUNC) &_tidystata_row_unique_dbl,              1},
     {"_tidystata_row_var_dbl",                 (DL_FUNC) &_tidystata_row_var_dbl,                 2},
     {"_tidystata_sorted_copy_counts",          (DL_FUNC) &_tidystata_sorted_copy_counts,          1},

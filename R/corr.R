@@ -622,17 +622,37 @@ pearson_three <- function(x, y, weights, type, fallback) {
   x <- as.double(x[keep])
   y <- as.double(y[keep])
   w <- if (is.null(weights)) rep(1, length(x)) else weights[keep]
-  if (type == "analytic") {
-    w <- w / (sum(w) / 3)
+  total <- if (length(x) == 3L && !isTRUE(.Machine$sizeof.longdouble > 0)) {
+    pearson_sum_three
+  } else {
+    sum
   }
-  x <- x - sum(w * x) / 3
-  y <- y - sum(w * y) / 3
+  if (type == "analytic") {
+    w <- w / (total(w) / 3)
+  }
+  x <- x - total(w * x) / 3
+  y <- y - total(w * y) / 3
   covariance <- function(a, b) Reduce(`+`, w * a * b) / 3 * 1.5
   scale <- sqrt(covariance(x, x)) * sqrt(covariance(y, y))
   if (!is.finite(scale) || scale == 0) {
     return(fallback)
   }
   max(-1, min(1, covariance(x, y) / scale))
+}
+
+# Recover the rounding error of each addition before rounding the final
+# three-term sum. Used on builds of R whose sum() accumulates in double.
+pearson_sum_three <- function(x) {
+  first <- x[[1L]] + x[[2L]]
+  total <- first + x[[3L]]
+  if (!is.finite(total)) {
+    return(total)
+  }
+  second_part <- first - x[[1L]]
+  error_first <- (x[[1L]] - (first - second_part)) + (x[[2L]] - second_part)
+  third_part <- total - first
+  error_total <- (first - (total - third_part)) + (x[[3L]] - third_part)
+  total + (error_first + error_total)
 }
 
 pwcorr_long <- function(
