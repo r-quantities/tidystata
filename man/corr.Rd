@@ -156,6 +156,15 @@ Bonferroni and Sidak adjustments are \code{min(1, k * p)} and
 \code{min(1, 1 - (1 - p)^k)}, where \code{k} counts distinct pairs within each group,
 including pairs with \code{NA} p-values. Tests are not combined across groups.
 
+\strong{Parallel processing}
+
+Large listwise Pearson calculations can use OpenMP when available.
+The default uses one thread. Set \code{options(tidystata.threads = 2L)} to
+request two threads. Whole numbers from one through six are accepted.
+Invalid settings fall back to one thread. The first eligible call with an
+invalid setting warns once per session. With \code{options(warn = 2)}, that
+warning stops the call. Subsequent invalid settings use one thread silently.
+
 \strong{Output names and Stata options}
 
 Grouping keys must not conflict with output column names. Wide output also

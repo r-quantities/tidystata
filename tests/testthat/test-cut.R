@@ -924,3 +924,13 @@ test_that("xtile() recycles scalar weights and excludes zero-weight rows", {
     expect_error(xtile(1:4, 2, wt = weight), "must be finite")
   }
 })
+
+test_that("cut_breaks rejects explicitly empty cutpoints", {
+  for (right in c(FALSE, TRUE)) {
+    expect_error(
+      cut_breaks(1:5, numeric(), right = right),
+      "at least one numeric cutpoint"
+    )
+  }
+  expect_true(is.ordered(cut_breaks(1:5, NULL)))
+})

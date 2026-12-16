@@ -1,0 +1,16 @@
+metric,value
+tags_total,6
+tags_dot,1
+tags_a,2
+tags_b,1
+blank_count,2
+blank_cum,50
+pearson_r,.9999999999999998
+quantile_short_rc,198
+quantile_excluded_rc,198
+quantile_unweighted_1,1
+quantile_unweighted_2,3
+quantile_weighted_1,1
+quantile_weighted_2,3
+ordinary_missing_n,12
+ordinary_missing_p,1

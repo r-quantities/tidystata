@@ -36,3 +36,15 @@ test_that("listwise correlations keep pair order and exact centers across thread
     expect_identical(corr(data), expected)
   }
 })
+
+test_that("invalid thread settings fall back to one with a single warning", {
+  i <- seq_len(100000L)
+  d <- data.frame(x = i %% 7L, y = i %% 11L)
+  withr::local_options(list(tidystata.threads = 1L))
+  expected <- corr(d)
+  options(tidystata.threads = 7L)
+  expect_warning(actual <- corr(d), "tidystata.threads must be a whole number")
+  expect_identical(actual, expected)
+  expect_no_warning(actual <- corr(d))
+  expect_identical(actual, expected)
+})

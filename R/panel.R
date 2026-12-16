@@ -187,7 +187,8 @@ panel_rows <- function(
   shift,
   time,
   call = rlang::caller_env(),
-  id = NULL
+  id = NULL,
+  within_id = FALSE
 ) {
   if (!is.null(id)) {
     if (!is.atomic(id) || !is.null(dim(id)) || length(id) != length(period)) {
@@ -212,7 +213,13 @@ panel_rows <- function(
     # Reuse single-panel matching for interleaved keys and missing periods.
     rows <- integer(length(period))
     for (loc in vctrs::vec_group_loc(codes)$loc) {
-      index <- panel_rows(period[loc], shift, vctrs::vec_slice(time, loc), call)
+      index <- panel_rows(
+        period[loc],
+        shift,
+        vctrs::vec_slice(time, loc),
+        call,
+        within_id = TRUE
+      )
       rows[loc] <- loc[index]
     }
     return(rows)
@@ -229,7 +236,7 @@ panel_rows <- function(
       return(rows)
     }
   }
-  panel_check_unique(period, time, call)
+  panel_check_unique(period, time, call, within_id)
   match(period - shift, period, incomparables = NA)
 }
 
@@ -262,7 +269,7 @@ panel_period <- function(time, x, delta, unit, call = rlang::caller_env()) {
   time_period(time, unit, call = call)
 }
 
-panel_check_unique <- function(period, time, call = rlang::caller_env()) {
+panel_check_unique <- function(period, time, call, within_id) {
   repeated <- duplicated(period, incomparables = NA)
   if (any(repeated)) {
     # Inside grouped mutate(), the panel is already supplied.
@@ -271,10 +278,10 @@ panel_check_unique <- function(period, time, call = rlang::caller_env()) {
       error = function(e) FALSE
     )
     example <- format(vctrs::vec_slice(time, which(repeated)[[1L]]))
-    hint <- if (grouped) {
+    hint <- if (within_id || grouped) {
       "Each time should appear once per panel; find the repeats with {.code isid(data, id, time)}."
     } else {
-      "Supply the panel identifier, such as {.code .by = id}, and check it with {.code isid(data, id, time)}."
+      "For multiple panels, supply their identifiers with {.code id = panel_id}."
     }
     cli::cli_abort(
       c("Repeated time values within panel, such as {example}.", i = hint),

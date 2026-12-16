@@ -207,6 +207,15 @@ unrescaled weights, even for analytic weights. \code{unique}, \code{miss_n}, and
 The reported \code{se} is descriptive and does not account for a complex survey
 design. For survey inference, use functions such as \code{survey::svymean()}.
 
+\strong{Parallel processing}
+
+Large grouped calculations can use OpenMP when available.
+The default uses one thread. Set \code{options(tidystata.threads = 2L)} to
+request two threads. Whole numbers from one through six are accepted.
+Invalid settings fall back to one thread. The first eligible call with an
+invalid setting warns once per session. With \code{options(warn = 2)}, that
+warning stops the call. Subsequent invalid settings use one thread silently.
+
 \strong{Data types and display}
 
 Missingness follows \code{is.na()}, including SPSS user-missing codes. Logical

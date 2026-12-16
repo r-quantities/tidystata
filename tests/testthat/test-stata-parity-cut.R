@@ -48,3 +48,21 @@ test_that("cut_breaks() uses egen cut()'s left-closed intervals", {
     )
   }
 })
+
+test_that("xtile group limits include missing measurements as Stata does", {
+  ref <- stata_fixture("review-050")
+  expected <- stats::setNames(ref$value, ref$metric)
+  expect_equal(expected[["quantile_short_rc"]], 198)
+  expect_error(xtile(1:2, n = 5), "observation count")
+  x <- c(1, 2, NA, NA, NA)
+  expect_equal(expected[["quantile_excluded_rc"]], 198)
+  expect_error(xtile(x, n = 5, wt = c(1, 1, 0, NA, 0)), "observation count")
+  for (kind in c("unweighted", "weighted")) {
+    wt <- if (kind == "weighted") rep(1, 5) else NULL
+    codes <- unname(expected[paste0("quantile_", kind, "_", 1:2)])
+    expect_stata_equal(
+      suppressWarnings(cut_quantile(x, n = 5, labels = FALSE, wt = wt)),
+      c(codes, NA, NA, NA)
+    )
+  }
+})

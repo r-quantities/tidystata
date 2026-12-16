@@ -8,16 +8,29 @@
 // Resolve options and materialize R storage only on the calling thread.
 int stata_threads(R_xlen_t size)
 {
+    if (size < 100000) return 1;
 #ifdef _OPENMP
-    if (size < 100000 || omp_in_parallel()) return 1;
+    if (omp_in_parallel()) return 1;
+#endif
     SEXP option = Rf_GetOption1(cpp11::safe[Rf_install]("tidystata.threads"));
+    if (option == R_NilValue) return 1;
     if ((TYPEOF(option) == INTSXP || TYPEOF(option) == REALSXP) &&
         !Rf_isObject(option) && Rf_xlength(option) == 1) {
         const double n = TYPEOF(option) == INTSXP ? INTEGER_ELT(option, 0) :
             REAL_ELT(option, 0);
-        if (n >= 2 && n <= 6 && n == static_cast<int>(n)) return static_cast<int>(n);
-    }
+        if (n >= 1 && n <= 6 && n == static_cast<int>(n)) {
+#ifdef _OPENMP
+            return static_cast<int>(n);
+#else
+            return 1;
 #endif
+        }
+    }
+    static bool warned = false;
+    if (!warned) {
+        warned = true;
+        cpp11::warning("Option tidystata.threads must be a whole number from 1 to 6; using one thread.");
+    }
     return 1;
 }
 

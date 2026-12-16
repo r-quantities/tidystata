@@ -464,14 +464,12 @@ cross_add(67, "combined header category collision errors", function(fn) {
 })
 cross_add(
   68,
-  "literal NA versus missing column collision errors",
+  "literal NA versus missing columns have distinct counts",
   function(fn) {
     df <- tibble::tibble(x = c("a", "b"), y = c("NA", NA))
-    expect_error(
-      fn(df, .missing = TRUE),
-      "unique|duplicate",
-      ignore.case = TRUE
-    )
+    out <- fn(df, .missing = TRUE)
+    expect_equal(out[["NA"]][1:2], c(1, 0))
+    expect_equal(out[["<missing>"]][1:2], c(0, 1))
   }
 )
 cross_add(69, "column total reserved only for frequency margins", function(fn) {

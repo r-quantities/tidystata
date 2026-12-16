@@ -214,3 +214,105 @@ test_that("tables and key identity reproduce Stata missing categories", {
     boundary[["included"]]
   )
 })
+
+test_that("expanded tables retain the ordinary and tagged Stata categories", {
+  ref <- stata_fixture("review-050")
+  expected <- stats::setNames(ref$value, ref$metric)
+  a <- haven::tagged_na("a")
+  b <- haven::tagged_na("b")
+  d <- tibble::tibble(
+    x = haven::labelled(
+      c(1, 2, a, b, NA, a),
+      c(One = 1, Two = 2, Unused = 3)
+    ),
+    y = c(1L, 1L, 2L, 1L, 2L, 2L),
+    g = c(a, a, a, b, b, NA)
+  )
+  keys <- c(NA_character_, "a", "b")
+  n <- unname(expected[c("tags_dot", "tags_a", "tags_b")])
+  for (legacy in list(NULL, TRUE)) {
+    withr::local_options(list(dplyr.legacy_locale = legacy))
+    ordinary <- suppressWarnings(tab(d, x))
+    expanded <- suppressWarnings(tab(d, x, .drop = FALSE))
+    expect_identical(haven::na_tag(expanded$x[is.na(expanded$x)]), keys)
+    expect_equal(expanded$n[is.na(expanded$x)], n)
+    expect_equal(expanded$n[expanded$x %in% 3], 0L)
+    expect_equal(expanded$n[!expanded$x %in% 3], ordinary$n)
+    expect_equal(expanded$percent[!expanded$x %in% 3], ordinary$percent)
+    expect_equal(sum(expanded$n), expected[["tags_total"]])
+    totals <- suppressWarnings(fre(d, x, .drop = FALSE))
+    expect_equal(totals$n[totals$x %in% "Total"], expected[["tags_total"]])
+    wide <- suppressWarnings(tab2(d, y, x, .drop = FALSE))
+    expect_equal(
+      colSums(wide[c("NA", ".a", ".b")]),
+      stats::setNames(n, c("NA", ".a", ".b"))
+    )
+    grouped <- suppressWarnings(tab(d, x, .by = g, .drop = FALSE))
+    expect_equal(sum(grouped$n), expected[["tags_total"]])
+    category <- haven::na_tag(grouped$g)
+    expect_equal(
+      vapply(
+        keys,
+        function(key) sum(grouped$n[category %in% key]),
+        numeric(1),
+        USE.NAMES = FALSE
+      ),
+      c(1, 3, 2)
+    )
+  }
+})
+
+test_that("blank strings retain Stata order across grouping key types", {
+  ref <- stata_fixture("review-050")
+  expected <- stats::setNames(ref$value, ref$metric)
+  d <- tibble::tibble(x = c("", "a", "b", ""), g = 1L)
+  for (key in list(
+    1L,
+    1,
+    as.Date("2020-01-01"),
+    haven::labelled(1, c(A = 1))
+  )) {
+    d$g <- rep(key, nrow(d))
+    for (fn in list(tab, fre)) {
+      out <- fn(d, x, .by = g)
+      expect_identical(out$x[1:3], c("", "a", "b"))
+      expect_equal(out$n[1], expected[["blank_count"]])
+      expect_stata_equal(out$cum[1], expected[["blank_cum"]])
+      expect_equal(out$cum[1:3], c(50, 75, 100))
+    }
+  }
+})
+
+test_that("Pearson rounding agrees in both formats and across grouping paths", {
+  ref <- stata_fixture("review-050")
+  x <- c(0.1, 0.7, 1.3)
+  d <- data.frame(
+    x = c(x, NA),
+    y = c(3 * x + c(1e-9, -2e-9, 1e-9), 1),
+    g = 1L
+  )
+  expected <- corr(d, x, y, .by = g)$r
+  expect_stata_equal(expected, ref$value[ref$metric == "pearson_r"])
+  expect_identical(corr(d, x, y)$r, expected)
+  expect_identical(corr(d, x, y, .wide = TRUE)$x[2L], expected)
+  expect_identical(corr(d, x, y, .by = g, .wide = TRUE)$x[2L], expected)
+  expect_identical(pwcorr(d, x, y, .wide = TRUE)$x[2L], expected)
+  expect_identical(pwcorr(d, x, y, .listwise = TRUE)$r, expected)
+})
+
+test_that("normalizing NaN reproduces Stata inference on ordinary missings", {
+  ref <- stata_fixture("review-050")
+  expected <- stats::setNames(ref$value, ref$metric)
+  d <- data.frame(
+    x = c(1, 1, 2, 2, rep(NA_real_, 4), rep(NaN, 4)),
+    y = c(0, 1, 0, 1, rep(0, 4), rep(1, 4))
+  )
+  run <- function(data) {
+    suppressMessages(attr(tab2(data, y, x, .chi2 = TRUE), "chi2"))
+  }
+  expect_lt(run(d)$p_value, 0.05)
+  d$x[is.nan(d$x)] <- NA_real_
+  out <- run(d)
+  expect_equal(out$n, expected[["ordinary_missing_n"]])
+  expect_stata_cells(out$p_value, expected[["ordinary_missing_p"]], TRUE)
+})

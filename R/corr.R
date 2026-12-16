@@ -103,6 +103,15 @@
 #' `min(1, 1 - (1 - p)^k)`, where `k` counts distinct pairs within each group,
 #' including pairs with `NA` p-values. Tests are not combined across groups.
 #'
+#' **Parallel processing**
+#'
+#' Large listwise Pearson calculations can use OpenMP when available.
+#' The default uses one thread. Set `options(tidystata.threads = 2L)` to
+#' request two threads. Whole numbers from one through six are accepted.
+#' Invalid settings fall back to one thread. The first eligible call with an
+#' invalid setting warns once per session. With `options(warn = 2)`, that
+#' warning stops the call. Subsequent invalid settings use one thread silently.
+#'
 #' **Output names and Stata options**
 #'
 #' Grouping keys must not conflict with output column names. Wide output also
@@ -308,7 +317,13 @@ pwcorr_data <- function(
   if (shared && !length(group_vars) && nrow(.data) > 0L) {
     if (!.p) {
       pairs <- utils::combn(length(values), 2L)
-      result <- pwcorr_listwise(unname(values))
+      result <- pwcorr_pearson_results(
+        values,
+        NULL,
+        .wt_type,
+        pairs,
+        shared = TRUE
+      )
       return(tibble::new_tibble(list(
         var1 = names(values)[pairs[1L, ]],
         var2 = names(values)[pairs[2L, ]],
@@ -689,29 +704,7 @@ pwcorr_long <- function(
   variables <- names(columns)
   pairs <- utils::combn(length(variables), 2L)
   if (method == "pearson") {
-    results <- if (shared) {
-      pwcorr_listwise(unname(columns))
-    } else {
-      pwcorr_pearson_pairs(columns, w, weight_type)
-    }
-    sensitive <- which(
-      results$n == 3 & abs(results$r) > 1 - sqrt(.Machine$double.eps)
-    )
-    if (length(sensitive)) {
-      if (shared) {
-        complete <- Reduce(`&`, lapply(columns, Negate(is.na)))
-        columns <- lapply(columns, `[`, complete)
-      }
-      for (j in sensitive) {
-        results$r[j] <- pearson_three(
-          columns[[pairs[1L, j]]],
-          columns[[pairs[2L, j]]],
-          w,
-          weight_type,
-          results$r[j]
-        )
-      }
-    }
+    results <- pwcorr_pearson_results(columns, w, weight_type, pairs, shared)
     p <- if (p_value) pwcorr_pearson_p(results$r, results$n) else NULL
   } else {
     results <- pwcorr_spearman(unname(columns))
@@ -740,6 +733,39 @@ pwcorr_long <- function(
     n = n,
     p = p
   )
+}
+
+pwcorr_pearson_results <- function(
+  columns,
+  w,
+  weight_type,
+  pairs,
+  shared = FALSE
+) {
+  results <- if (shared) {
+    pwcorr_listwise(unname(columns))
+  } else {
+    pwcorr_pearson_pairs(columns, w, weight_type)
+  }
+  sensitive <- which(
+    results$n == 3 & abs(results$r) > 1 - sqrt(.Machine$double.eps)
+  )
+  if (length(sensitive)) {
+    if (shared) {
+      complete <- Reduce(`&`, lapply(columns, Negate(is.na)))
+      columns <- lapply(columns, `[`, complete)
+    }
+    for (j in sensitive) {
+      results$r[j] <- pearson_three(
+        columns[[pairs[1L, j]]],
+        columns[[pairs[2L, j]]],
+        w,
+        weight_type,
+        results$r[j]
+      )
+    }
+  }
+  results
 }
 
 # Pearson correlations and sample sizes for every pair, in combn() order,
@@ -778,7 +804,7 @@ pwcorr_wide <- function(columns, w, method, weight_type) {
     pairs <- utils::combn(size, 2L)
     # Pairs (i, j) with i < j fill the lower triangle at [j, i].
     matrix[cbind(pairs[2L, ], pairs[1L, ])] <- if (method == "pearson") {
-      pwcorr_pearson_pairs(columns, w, weight_type)$r
+      pwcorr_pearson_results(columns, w, weight_type, pairs)$r
     } else {
       pwcorr_spearman(unname(columns))$r
     }

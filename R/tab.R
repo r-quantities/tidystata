@@ -131,7 +131,11 @@
 #'
 #' Missingness includes `NA`, `NaN`, empty strings, tagged missing values and
 #' SPSS user-missing codes or ranges. When included, Stata's extended missing
-#' codes form distinct categories. Factors follow their level order. All
+#' codes form distinct categories. R also tabulates `NaN` separately from
+#' ordinary `NA`. A Stata file stores both as ordinary missing. For a
+#' comparison that includes missing categories, map `NaN` to `NA_real_`
+#' with `x[is.nan(x)] <- NA_real_` on the numeric columns before tabulating.
+#' This preserves tagged missing values. Factors follow their level order. All
 #' other categories are sorted by value unless `.desc` requests frequency
 #' order. List-column elements are counted as complete values, not flattened.
 #'
@@ -154,12 +158,18 @@
 #' **Totals and value labels**
 #'
 #' `fre()` and `fre1()` append a `"Total"` row within each group and may add
-#' `"Valid Total"` and `"Missing Total"` subtotals. `fre2()` adds a marginal
-#' total row and column. `fre()` and `fre1()` display value labels; `fre2()`
-#' displays row-category labels but keeps column headers based on category
-#' codes. `tab()` and `tab1()` retain underlying category codes and types. Totals
+#' `"Valid Total"` and `"Missing Total"` subtotals. Empty strings can appear
+#' above `"Valid Total"` to keep the category order. They contribute to missing
+#' counts, including `"Missing Total"` when it is shown. `fre2()` adds a
+#' marginal total row and column. `fre()` and `fre1()` display value labels.
+#' `fre2()` displays row-category labels and uses category codes for column
+#' headers. `tab()` and `tab1()` retain underlying category codes and types. Totals
 #' may convert a category column to character or introduce a `total` label column.
 #' Distinct category codes remain separate even if their labels coincide.
+#' When a column contains the text `"NA"`, cross-tabs use `"<missing>"`
+#' for ordinary missing values, with a numeric suffix if needed.
+#' Stacked frequency tables display tags such as `.a` when values are
+#' converted to text.
 #'
 #' **Cross-tabulations and association tests**
 #'

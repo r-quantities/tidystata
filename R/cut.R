@@ -64,8 +64,11 @@
 #'
 #' **Limits and interval endpoints**
 #'
-#' Quantile mode requires 2 through the number of eligible observations plus
-#' one groups. A constant occupies group 1. Empty and all-missing quantile
+#' Quantile mode accepts 2 through the input length plus one groups. When
+#' weighted, the limit counts rows with positive weights. As in Stata,
+#' missing measurements can count toward the limit but receive no group code
+#' and do not enter the cutpoint calculation. A constant occupies group 1.
+#' Empty and all-missing quantile
 #' inputs are rejected. Equal-width intervals require finite, varying values.
 #' With explicit left-closed boundaries, values below the first boundary or
 #' at or above the final boundary receive missing results.
@@ -308,6 +311,11 @@ cut_breaks <- function(x, breaks = NULL, labels = TRUE, right = FALSE) {
   observed <- x[!is.na(x)]
   x_min <- if (length(observed)) min(observed) else Inf
   x_max <- if (length(observed)) max(observed) else -Inf
+  if (!is.null(breaks) && !length(breaks)) {
+    cli::cli_abort(
+      "{.arg breaks} must contain at least one numeric cutpoint or be NULL."
+    )
+  }
   if (length(breaks) >= 2L && !right) {
     breaks <- cut_numeric_input(breaks, "breaks")
     if (

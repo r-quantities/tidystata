@@ -82,3 +82,64 @@ test_that("Fisher can include missing responses in a two by two table", {
   )
   expect_equal(attr(out, "fisher")$p_value, 1)
 })
+
+test_that("zero-count expansion does not invent blank missing categories", {
+  d <- data.frame(
+    g = c("A", "B"),
+    x = factor(c("", "a"), levels = c("", "a", "b"))
+  )
+  included <- tab(d, x, .by = g, .drop = FALSE)
+  expect_equal(included$g[included$x == ""], "A")
+  complete <- tab(d, x, .by = g, .drop = FALSE, .missing = FALSE)
+  expect_false(any(complete$x == ""))
+  expect_equal(complete$n, c(1L, 0L))
+})
+
+test_that("stacked mixed tables show ordinary and tagged missing categories", {
+  d <- data.frame(
+    x = c(5, haven::tagged_na("a"), haven::tagged_na("b"), NA),
+    label = letters[1:4]
+  )
+  out <- tab1(d, x, label, .type = "tibble")
+  expect_identical(out$value[out$variable == "x"], c("5", NA, ".a", ".b"))
+  expect_equal(out$n[out$variable == "x"], rep(1L, 4))
+})
+
+test_that("tagged grouping keys stay in separate ordered blocks", {
+  a <- haven::tagged_na("a")
+  b <- haven::tagged_na("b")
+  d <- data.frame(
+    g = c(a, a, b, b, NA, NA),
+    x = factor(c("x", NA, "y", NA, "x", NA), levels = c("x", "y", "z"))
+  )
+  for (drop in c(FALSE, TRUE)) {
+    for (desc in c(FALSE, TRUE)) {
+      out <- tab(d, x, .by = g, .drop = drop, .desc = desc)
+      tags <- haven::na_tag(out$g)
+      expect_identical(
+        tags,
+        rep(c(NA_character_, "a", "b"), each = if (drop) 2L else 4L)
+      )
+      expect_equal(
+        out$cum[seq(
+          if (drop) 2L else 4L,
+          nrow(out),
+          by = if (drop) 2L else 4L
+        )],
+        rep(100, 3)
+      )
+    }
+  }
+})
+
+test_that("empty strings display first and enter missing subtotals", {
+  d <- tibble::tibble(x = c("", "a", "b", "", NA))
+  for (out in list(fre(d, x), fre1(d, x)$x)) {
+    category <- out[[1L]]
+    expect_identical(category[1L], "")
+    expect_equal(out$cum[1L], 40)
+    expect_true(is.na(out$valid[1L]))
+    expect_equal(out$n[category %in% "Valid Total"], 2)
+    expect_equal(out$n[category %in% "Missing Total"], 3)
+  }
+})

@@ -244,7 +244,11 @@ Missing grouping keys remain ordinary groups.
 
 Missingness includes \code{NA}, \code{NaN}, empty strings, tagged missing values and
 SPSS user-missing codes or ranges. When included, Stata's extended missing
-codes form distinct categories. Factors follow their level order. All
+codes form distinct categories. R also tabulates \code{NaN} separately from
+ordinary \code{NA}. A Stata file stores both as ordinary missing. For a
+comparison that includes missing categories, map \code{NaN} to \code{NA_real_}
+with \code{x[is.nan(x)] <- NA_real_} on the numeric columns before tabulating.
+This preserves tagged missing values. Factors follow their level order. All
 other categories are sorted by value unless \code{.desc} requests frequency
 order. List-column elements are counted as complete values, not flattened.
 
@@ -268,12 +272,18 @@ If \code{...} is omitted, the weight column is not itself tabulated.
 \strong{Totals and value labels}
 
 \code{fre()} and \code{fre1()} append a \code{"Total"} row within each group and may add
-\code{"Valid Total"} and \code{"Missing Total"} subtotals. \code{fre2()} adds a marginal
-total row and column. \code{fre()} and \code{fre1()} display value labels; \code{fre2()}
-displays row-category labels but keeps column headers based on category
-codes. \code{tab()} and \code{tab1()} retain underlying category codes and types. Totals
+\code{"Valid Total"} and \code{"Missing Total"} subtotals. Empty strings can appear
+above \code{"Valid Total"} to keep the category order. They contribute to missing
+counts, including \code{"Missing Total"} when it is shown. \code{fre2()} adds a
+marginal total row and column. \code{fre()} and \code{fre1()} display value labels.
+\code{fre2()} displays row-category labels and uses category codes for column
+headers. \code{tab()} and \code{tab1()} retain underlying category codes and types. Totals
 may convert a category column to character or introduce a \code{total} label column.
 Distinct category codes remain separate even if their labels coincide.
+When a column contains the text \code{"NA"}, cross-tabs use \code{"<missing>"}
+for ordinary missing values, with a numeric suffix if needed.
+Stacked frequency tables display tags such as \code{.a} when values are
+converted to text.
 
 \strong{Cross-tabulations and association tests}
 

@@ -13,6 +13,19 @@
   does, improving agreement for larger samples and sparse ties. Warnings
   flag constant ranks, undefined beta tails and tests with two observations.
 
+## Correctness fixes
+
+* Declared frequency levels preserve observed tagged missing categories and
+  counts. Empty strings sort consistently across grouping types. Cross-tabs
+  distinguish literal `"NA"` from missing column categories, and stacked
+  tables preserve displayed missing tags.
+* Pearson correlations apply Stata's three-observation rounding in both
+  wide and long output.
+* Empty cutpoint vectors give a clear error, duplicate panel times get a hint
+  specific to the call, and numeric overflow in `destring()` is reported as
+  an invalid conversion. Warnings shorten long inputs, and `readr::problems()`
+  retains the full text.
+
 ## Performance
 
 * Large grouped summaries, Pearson correlations, missingness tables and
@@ -64,6 +77,13 @@
 
 * `stata_lag()`, `stata_lead()` and `stata_diff()` accept an optional `id`
   vector for processing several panels in one call.
+
+## Documentation
+
+* The `xtile()` help explains how missing measurements and weights count
+  toward Stata's quantile group limit.
+* The frequency table help explains where empty-string rows appear and how
+  they contribute to missing subtotals.
 
 # tidystata 0.4.3
 

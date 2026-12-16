@@ -142,7 +142,11 @@ imported |> fre(answer)
 
 Tables include empty strings, ordinary, tagged and SPSS missing values as
 missing categories. Distinct Stata tags form separate categories. Use
-`.missing = FALSE` to exclude missing responses.
+`.missing = FALSE` to exclude missing responses. When including missing
+categories in a Stata comparison, convert R's `NaN` values to ordinary
+`NA_real_` first. Stata data files store both as ordinary missing, and counting
+them separately can change an association test. For a numeric vector `x`,
+`x[is.nan(x)] <- NA_real_` keeps Stata's tagged missing values separate.
 Numeric summaries exclude them from calculations. `decode()` reads value
 labels, but does not itself turn every labelled refusal into ordinary `NA`.
 For calculations outside haven-aware functions, explicitly normalise special

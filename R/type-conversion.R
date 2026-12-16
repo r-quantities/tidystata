@@ -44,9 +44,11 @@
 #' Use `ignore` to remove other characters first: `ignore = "kg"` lets
 #' `"10 kg"` become 10.
 #'
-#' Invalid text becomes `NA` with a warning, like Stata's `force` option.
-#' [readr::problems()] gives its positions and original values. Empty strings,
-#' `"NA"` and `"."` become missing without a warning; `"NaN"` becomes `NaN`.
+#' Invalid text and numeric overflow become `NA` with a warning, as with
+#' Stata's `force` option for unreadable values.
+#' Warnings shorten long values. [readr::problems()] gives the positions
+#' and full original values. Empty strings, `"NA"` and `"."` become missing
+#' without a warning. `"NaN"` becomes `NaN`.
 #' Date strings are invalid; parse them with [as.Date()] or `lubridate::ymd()`.
 #'
 #' Factors give their numeric level values only when every level, including
@@ -259,7 +261,7 @@ conversion_dictionary <- function(x) {
 
 destring_parse <- function(x) {
   if (length(x) >= 10000L && plain_decimal_text(x)) {
-    return(list(values = as.numeric(x), invalid = integer()))
+    return(destring_check_overflow(as.numeric(x)))
   }
   if (
     length(x) >= 10000L &&
@@ -272,7 +274,7 @@ destring_parse <- function(x) {
           )
       )
   ) {
-    return(list(values = as.numeric(x), invalid = integer()))
+    return(destring_check_overflow(as.numeric(x)))
   }
   values <- rep(NA_real_, length(x))
   number <- grepl(destring_pattern, x, perl = TRUE)
@@ -288,12 +290,24 @@ destring_parse <- function(x) {
   values[is_nan] <- NaN
   missing <- is.na(x) |
     grepl(paste0("^", space, "*(?:NA|\\.)?", space, "*$"), x, perl = TRUE)
-  list(values = values, invalid = which(!(number | is_nan | missing)))
+  destring_check_overflow(values, which(!(number | is_nan | missing)))
+}
+
+destring_check_overflow <- function(values, invalid = integer()) {
+  overflow <- which(is.infinite(values))
+  if (length(overflow)) {
+    values[overflow] <- NA_real_
+    invalid <- sort(c(invalid, overflow))
+  }
+  list(values = values, invalid = invalid)
 }
 
 destring_warn <- function(text, call = rlang::caller_env()) {
-  shown <- utils::head(unique(text), 3L)
-  lead <- if (length(unique(text)) > 3L) ", such as" else ":"
+  values <- unique(text)
+  shown <- utils::head(values, 3L)
+  long <- nchar(shown) > 60L
+  shown[long] <- paste0(substr(shown[long], 1L, 60L), "\u2026")
+  lead <- if (length(values) > 3L) ", such as" else ":"
   dates <- grepl(
     "^\\s*(?:\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4})\\s*$",
     text,

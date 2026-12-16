@@ -25,7 +25,7 @@
     Condition
       Error in `stata_lag()`:
       ! Repeated time values within panel, such as 1.
-      i Supply the panel identifier, such as `.by = id`, and check it with `isid(data, id, time)`.
+      i For multiple panels, supply their identifiers with `id = panel_id`.
     Code
       stata_lag(1:3, time = c("a", "b", "c"))
     Condition

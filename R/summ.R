@@ -147,6 +147,15 @@
 #' The reported `se` is descriptive and does not account for a complex survey
 #' design. For survey inference, use functions such as `survey::svymean()`.
 #'
+#' **Parallel processing**
+#'
+#' Large grouped calculations can use OpenMP when available.
+#' The default uses one thread. Set `options(tidystata.threads = 2L)` to
+#' request two threads. Whole numbers from one through six are accepted.
+#' Invalid settings fall back to one thread. The first eligible call with an
+#' invalid setting warns once per session. With `options(warn = 2)`, that
+#' warning stops the call. Subsequent invalid settings use one thread silently.
+#'
 #' **Data types and display**
 #'
 #' Missingness follows `is.na()`, including SPSS user-missing codes. Logical

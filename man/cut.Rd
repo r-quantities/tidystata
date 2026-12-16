@@ -99,8 +99,11 @@ produce ordered factors by default.
 
 \strong{Limits and interval endpoints}
 
-Quantile mode requires 2 through the number of eligible observations plus
-one groups. A constant occupies group 1. Empty and all-missing quantile
+Quantile mode accepts 2 through the input length plus one groups. When
+weighted, the limit counts rows with positive weights. As in Stata,
+missing measurements can count toward the limit but receive no group code
+and do not enter the cutpoint calculation. A constant occupies group 1.
+Empty and all-missing quantile
 inputs are rejected. Equal-width intervals require finite, varying values.
 With explicit left-closed boundaries, values below the first boundary or
 at or above the final boundary receive missing results.

@@ -107,8 +107,13 @@ tab_prepare_data <- function(.data, ..., group_vars = character(0)) {
 tab_counts <- function(data, weights) {
   # Use the same native ordering as dplyr grouping, without per-category masks.
   # Keep dplyr's option validation and legacy locale behavior when configured.
-  if (is.null(getOption("dplyr.legacy_locale"))) {
+  legacy <- getOption("dplyr.legacy_locale")
+  tagged <- !is.null(legacy) && tab_has_tags(data)
+  if (is.null(legacy) || tagged) {
     out <- tibble::as_tibble(aggregation_counts(data, weights))
+    if (tagged) {
+      out <- dplyr::arrange(out, dplyr::across(-"n"))
+    }
   } else if (is.null(weights)) {
     out <- dplyr::count(data, dplyr::across(dplyr::everything()))
   } else {
@@ -121,6 +126,14 @@ tab_counts <- function(data, weights) {
   }
 
   out
+}
+
+tab_has_tags <- function(data) {
+  any(vapply(
+    data,
+    function(x) is.double(x) && anyNA(x) && any(haven::is_tagged_na(x)),
+    logical(1)
+  ))
 }
 
 # Expand declared axes against observed combinations of all other keys.
@@ -139,7 +152,8 @@ tab_expand <- function(counts, measured) {
 
   fixed <- setdiff(names(keys), declared)
   grid <- if (length(fixed)) {
-    vctrs::vec_unique(keys[fixed])
+    observed <- keys[fixed]
+    vctrs::vec_slice(observed, vctrs::vec_unique_loc(stata_keys(observed)))
   } else {
     tibble::new_tibble(list(), nrow = 1L)
   }
@@ -151,8 +165,8 @@ tab_expand <- function(counts, measured) {
       codes <- attr(x, "labels", exact = TRUE)
       if (is.null(codes)) x[0] else vctrs::vec_restore(unname(codes), x)
     }
-    values <- values[!detect_missing(values)]
-    values <- vctrs::vec_unique(vctrs::vec_c(values, x))
+    values <- vctrs::vec_c(values[!stata_missing(values)], x)
+    values <- vctrs::vec_slice(values, vctrs::vec_unique_loc(stata_key(values)))
     if (nrow(grid) * as.double(length(values)) > 1e6) {
       cli::cli_abort(
         "Category expansion exceeds one million cells. Select fewer variables or use {.arg .drop = TRUE}."
@@ -163,11 +177,11 @@ tab_expand <- function(counts, measured) {
     grid[[name]] <- vctrs::vec_rep(values, size)
   }
   grid <- grid[names(keys)]
-  grid <- vctrs::vec_slice(grid, vctrs::vec_order(grid))
-  index <- vctrs::vec_match(grid, keys)
+  grid <- vctrs::vec_slice(grid, vctrs::vec_order(stata_keys(grid)))
+  index <- vctrs::vec_match(stata_keys(grid), stata_keys(keys))
   # Never invent missing responses when expanding declared categories.
   synthetic <- is.na(index) &
-    Reduce(`|`, lapply(grid[declared], detect_missing))
+    Reduce(`|`, lapply(grid[declared], stata_missing))
   if (any(synthetic)) {
     grid <- vctrs::vec_slice(grid, !synthetic)
     index <- index[!synthetic]
@@ -310,21 +324,33 @@ tab_data <- function(
     )
   }
 
+  sort_by <- rlang::syms(group_vars)
+  if (tab_has_tags(out[group_vars])) {
+    groups <- stata_groups(out[group_vars], sorted = TRUE)
+    sort_by <- list(aggregation_group_id(groups, nrow(out)))
+  }
   # Issue 2.3: sort within each group - non-missing first, then missing
   # Issue 2.5: .desc sorts non-NA rows by -n descending, then NA rows after
   if (.desc) {
     out <- out |>
       dplyr::arrange(
-        dplyr::across(tidyselect::all_of(group_vars)),
+        !!!sort_by,
         .data$...any_miss,
         dplyr::desc(.data$n)
       )
   } else if (!plain) {
-    out <- out |>
-      dplyr::arrange(
-        dplyr::across(tidyselect::all_of(group_vars)),
-        .data$...any_miss
-      )
+    missing_last <- out$...any_miss
+    if (length(measured) == 1L) {
+      category <- out[[measured]]
+      if (is.character(category) || is.factor(category)) {
+        missing_last <- missing_last & !category %in% ""
+      }
+    }
+    out <- dplyr::arrange(
+      out,
+      !!!sort_by,
+      !!missing_last
+    )
   }
 
   groups <- aggregation_groups(out, group_vars)
@@ -361,7 +387,7 @@ tab_add_total <- function(
   blank <- Reduce(
     `|`,
     lapply(data[measured], function(x) {
-      if (is.character(x)) x %in% "" else FALSE
+      if (is.character(x) || is.factor(x)) x %in% "" else FALSE
     }),
     init = FALSE
   )
@@ -500,7 +526,10 @@ append_tab_list <- function(.data, blank_row = FALSE) {
 
   if (vec_types > 1 || !compatible_types) {
     out <- lapply(out, function(table) {
-      dplyr::mutate(table, value = decode(.data$value))
+      dplyr::mutate(
+        table,
+        value = tab_display(.data$value, decode(.data$value))
+      )
     })
   }
 
@@ -569,34 +598,27 @@ tab2_data <- function(
     counts <- tab_expand(counts, names(.data))
   }
 
-  column_values <- counts[[2L]]
-  # Order headers by raw values (factor levels, ascending, missing last), before
-  # blank values receive display headers.
-  raw_order <- vctrs::vec_order(stata_key(column_values))
-  # Count raw values before assigning display headers, so identities stay apart.
-  blank <- !is.na(column_values) & as.character(column_values) == ""
-  if (any(blank)) {
-    used_names <- c(join_name, as.character(column_values[!blank]))
-    empty_name <- "<empty>"
-    suffix <- 0L
-    while (empty_name %in% used_names) {
-      suffix <- suffix + 1L
-      empty_name <- paste0("<empty>", suffix)
-    }
-    column_values <- as.character(column_values)
-    column_values[blank] <- empty_name
-    counts[[2L]] <- column_values
-  }
-  display <- tab_display(column_values, as.character(column_values))
-  headers <- display[raw_order]
-  headers[is.na(headers)] <- "NA"
   columns <- stata_groups(counts[2L])
-  column_headers <- display[vapply(columns$loc, `[[`, integer(1), 1L)]
-  column_headers[is.na(column_headers)] <- "NA"
-  # Distinct values that print alike, or clash with the row header, would give
-  # ambiguous columns.
+  column_values <- columns$key[[1L]]
+  order <- vctrs::vec_order(stata_key(column_values))
+  headers <- tab_display(column_values, as.character(column_values))
+  blank <- which(!is.na(column_values) & headers == "")
+  ordinary <- which(is.na(headers))
+  if (length(blank)) {
+    headers[blank] <- tab_unused_header("<empty>", c(join_name, headers))
+  }
+  if (length(ordinary)) {
+    used <- c(join_name, headers)
+    headers[ordinary] <- if ("NA" %in% used) {
+      tab_unused_header("<missing>", used)
+    } else {
+      "NA"
+    }
+  }
+  # Distinct observed values with identical printed names remain ambiguous.
+  headers <- headers[order]
   vctrs::vec_as_names(
-    c(join_name, column_headers),
+    c(join_name, headers),
     repair = "check_unique",
     call = call
   )
@@ -606,9 +628,8 @@ tab2_data <- function(
     return(out)
   }
   row_id <- aggregation_group_id(rows, nrow(counts))
-  display[is.na(display)] <- "NA"
-  column_id <- match(display, unique(headers))
-  out[unique(headers)] <- aggregation_cells(
+  column_id <- match(aggregation_group_id(columns, nrow(counts)), order)
+  out[headers] <- aggregation_cells(
     counts$n,
     row_id,
     column_id,
@@ -616,6 +637,16 @@ tab2_data <- function(
     length(columns$loc)
   )
   out
+}
+
+tab_unused_header <- function(label, used) {
+  name <- label
+  suffix <- 0L
+  while (name %in% used) {
+    suffix <- suffix + 1L
+    name <- paste0(label, suffix)
+  }
+  name
 }
 
 order_tab_groups <- function(
@@ -740,7 +771,7 @@ result_to_flextable <- function(
       dplyr::mutate(
         dplyr::across(
           1,
-          ~ replace_missing(decode(.x), "NA")
+          ~ replace_missing(tab_display(.x, decode(.x)), "NA")
         )
       )
   } else if (fre1) {
@@ -764,7 +795,7 @@ result_to_flextable <- function(
           -dplyr::any_of(
             c("n", "percent", "cum", "valid", "valid_cum")
           ),
-          ~ replace_missing(decode(.x), "NA")
+          ~ replace_missing(tab_display(.x, decode(.x)), "NA")
         )
       )
   }
