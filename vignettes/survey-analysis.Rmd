@@ -36,7 +36,7 @@ responses <- data.frame(
   stratum = c(1, 1, 1, 1, 2, 2, 2, 2, 2, 2)
 )
 
-codebook(responses, .detail = TRUE)
+codebook(responses)
 misstable(responses, choice, arm, .patterns = TRUE)
 ```
 

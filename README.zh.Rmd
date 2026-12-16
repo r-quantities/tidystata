@@ -71,7 +71,7 @@ findit("egen rowmean")
 codebook(lifeexp)
 ```
 
-使用 `codebook(lifeexp, .detail = TRUE)` 查看缺失值数量和百分比，或使用
+`codebook()` 默认显示缺失值数量和百分比。使用
 `profile_data(lifeexp)` 按变量类型汇总。
 
 ### summ()：汇总统计
@@ -107,8 +107,8 @@ tab1(lifeexp_tab, region:lexp_70)
 对于多选题，`mrtab(d, q1:q5)` 分别计算占受访者和占全部选择次数的百分比。
 默认只统计至少选择一项的受访者。若要计入已作答但未选择任何选项的人，请设置 `.include = TRUE`。
 
-与 Stata 对照时，`tab()` 和 `tab2()` 默认排除缺失回答。设置 `.missing = TRUE` 对应
-`tabulate, missing`。频数权重必须是整数，权重为零的观测不参与计算。
+`tab()` 和 `tab2()` 默认保留缺失回答，对应 Stata 的
+`tabulate, missing`。设置 `.missing = FALSE` 仅统计完整观测。频数权重必须是整数，权重为零的观测不参与计算。
 `summ()` 返回未经缩放的中位绝对偏差，与 `egen mad()` 一致。
 
 ```{r}

@@ -26,13 +26,22 @@ cb_expect <- function(
   expect_false(inherits(out, "rowwise_df"))
   expect_identical(out$variable, variables)
   expect_equal(out$n, n)
+  expect_equal(out$miss_n, nrow(data) - n)
+  expect_equal(
+    out$miss_pct,
+    if (nrow(data)) {
+      100 * (nrow(data) - n) / nrow(data)
+    } else {
+      rep(NA_real_, length(n))
+    }
+  )
   expect_equal(out$unique, unique)
   expect_identical(
     names(out),
     if (is.null(labels)) {
-      c("variable", "type", "n", "unique")
+      c("variable", "type", "n", "miss_n", "miss_pct", "unique")
     } else {
-      c("variable", "label", "type", "n", "unique")
+      c("variable", "label", "type", "n", "miss_n", "miss_pct", "unique")
     }
   )
   if (!is.null(type)) {
@@ -341,7 +350,10 @@ cb_case(43, "Unicode and multiline labels are unchanged", function() {
 cb_case(44, "unselected labels do not add a label column", function() {
   x <- tibble::tibble(a = structure(1:2, label = "Hidden"), b = 1:2)
   out <- codebook(x, b)
-  expect_identical(names(out), c("variable", "type", "n", "unique"))
+  expect_identical(
+    names(out),
+    c("variable", "type", "n", "miss_n", "miss_pct", "unique")
+  )
   expect_identical(out$variable, "b")
 })
 cb_case(45, "labelled empty column retains its label", function() {
@@ -450,7 +462,10 @@ cb_case(57, "all_of supports programmatic selection order", function() {
 cb_case(58, "absent any_of selection has fixed empty schema", function() {
   out <- codebook(tibble::tibble(a = 1:2), tidyselect::any_of("absent"))
   expect_equal(nrow(out), 0)
-  expect_identical(names(out), c("variable", "type", "n", "unique"))
+  expect_identical(
+    names(out),
+    c("variable", "type", "n", "miss_n", "miss_pct", "unique")
+  )
 })
 cb_case(59, "renamed selection retains original label", function() {
   out <- codebook(
@@ -648,12 +663,27 @@ cb_case(90, "data.table input returns data.table without mutation", function() {
   expect_identical(x, before)
 })
 cb_case(91, "metadata-like input names do not collide", function() {
-  nms <- c("value", "variable", "label", "unit", "type", "n", "unique")
+  nms <- c(
+    "value",
+    "variable",
+    "label",
+    "unit",
+    "type",
+    "n",
+    "miss_n",
+    "miss_pct",
+    "unique"
+  )
   x <- tibble::as_tibble(stats::setNames(
     rep(list(c(1, 1, NA)), length(nms)),
     nms
   ))
-  cb_expect(x, rep(2, 7), rep(1, 7), rep("double", 7))
+  cb_expect(
+    x,
+    rep(2, length(nms)),
+    rep(1, length(nms)),
+    rep("double", length(nms))
+  )
 })
 cb_case(92, "Unicode non-syntactic names remain exact", function() {
   nms <- c("\u5e74\u9f84", "with spaces", "x-y", ".data")

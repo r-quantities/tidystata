@@ -19,7 +19,7 @@ tab(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .drop = TRUE,
-  .missing = FALSE
+  .missing = TRUE
 )
 
 tab1(
@@ -33,7 +33,7 @@ tab1(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .drop = TRUE,
-  .missing = FALSE
+  .missing = TRUE
 )
 
 tab2(
@@ -49,7 +49,7 @@ tab2(
   .pct = c("none", "row", "column", "overall"),
   .drop = TRUE,
   .fisher = FALSE,
-  .missing = FALSE
+  .missing = TRUE
 )
 
 fre2(
@@ -64,7 +64,7 @@ fre2(
   .pct = c("none", "row", "column", "overall"),
   .drop = TRUE,
   .fisher = FALSE,
-  .missing = FALSE
+  .missing = TRUE
 )
 
 fre(
@@ -77,7 +77,7 @@ fre(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .drop = TRUE,
-  .missing = FALSE
+  .missing = TRUE
 )
 
 fre1(
@@ -90,7 +90,7 @@ fre1(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .drop = TRUE,
-  .missing = FALSE
+  .missing = TRUE
 )
 }
 \arguments{
@@ -138,7 +138,7 @@ combinations of other keys. Missing codes only appear when observed.
 Expansion is limited to one million cells per expanded table.}
 
 \item{.missing}{Include missing measured categories in counts, percentages
-and tests, like Stata's \verb{tabulate, missing}. Defaults to \code{FALSE}. Each
+and tests, like Stata's \verb{tabulate, missing}. Defaults to \code{TRUE}. Each
 variable or pair uses its own sample. Group keys are kept separately.}
 
 \item{.type}{Output form, where supported. \code{tab()} has no \code{.type} argument.
@@ -170,6 +170,7 @@ table total, on a 0–100 scale.}
 \item{.fisher}{Report a two-sided Fisher exact test. After removing
 zero margins, each table must be 2 by 2. Use unweighted data or whole
 frequency weights. As for \code{.chi2}, visible missing categories count.
+Stata also supports exact tests of larger tables.
 The \code{"fisher"} attribute contains \code{p_value}, the conditional \code{odds_ratio}
 and 95\% limits \code{conf_low} and \code{conf_high}. Flextables use a footer.}
 }
@@ -235,9 +236,9 @@ This is \code{NA} for categories with missing measured values.
 measured categories.
 }
 
-By default, \code{percent} and \code{valid} use the complete sample. With
-\code{.missing = TRUE}, \code{percent} includes missing responses and \code{valid} still
-uses complete observations. Missing grouping keys remain ordinary groups.
+By default, \code{percent} includes missing responses and \code{valid} uses complete
+observations. With \code{.missing = FALSE}, both use the complete sample.
+Missing grouping keys remain ordinary groups.
 
 \strong{Missing values and category order}
 
@@ -284,9 +285,9 @@ row distribution in the last column. Overall percentages use the grand
 total throughout. Tests always use counts before adding margins.
 
 With \code{.chi2 = TRUE}, Pearson's chi-square test uses the
-displayed categories. Set \code{.missing = TRUE} to include missing responses
-as categories in the test. Empty rows and
-columns are excluded from the calculation.
+displayed categories. Empty rows and columns are excluded from the
+calculation. Both tests report when they include missing categories.
+Use \code{.missing = FALSE} for a complete-case table and test.
 
 Let \code{O_ij} be an observed cell count, \code{E_ij} its expected count under
 independence, \code{r} the number of nonempty rows, \code{c} the number of nonempty

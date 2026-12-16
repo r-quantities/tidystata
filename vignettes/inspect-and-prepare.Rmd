@@ -54,7 +54,8 @@ survey |> variables_search("assessment")
 ```
 
 Use `ds()` for a vector of matching names, or `codebook()` for types and counts.
-For missing counts and percentages use `codebook(lifeexp, .detail = TRUE)`.
+The codebook includes missing counts and percentages by default.
+Use `.detail = FALSE` for the compact columns from version 0.4.3.
 `profile_data(lifeexp)` adds numeric summaries and category frequencies in
 separate columns, so labelled regions stay categorical.
 The same tidy selection works when inspecting or calculating:
@@ -134,9 +135,9 @@ prepared |>
 
 Rules are applied in order, so a score of exactly 5 belongs to Lower.
 `xtile()` makes quantile groups while keeping ties together; `cut_breaks()`
-returns the lower endpoint of each specified left-closed interval. The upper
+returns ordered labels for the specified left-closed intervals. The upper
 endpoint of the final interval and out-of-range values are missing.
-Use `labels = FALSE` for zero-based codes, `labels = TRUE` for ordered factors,
+Use `labels = FALSE` for zero-based codes, `labels = NULL` for lower endpoints,
 or `cut_length()` for equal-width intervals. For indicator
 columns, use `as_dummy()` (also called `tab_gen()`); its `.names` option selects
 value-, index- or label-based names.

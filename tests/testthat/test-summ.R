@@ -1026,3 +1026,11 @@ test_that("an empty datetime timezone uses the session timezone", {
     format(as.POSIXct(1800, origin = "1970-01-01"), "%Y-%m-%d %H:%M")
   )
 })
+
+test_that("tabstat preserves missing group keys while omitting missing measurements", {
+  d <- data.frame(g = c("A", NA, NA), x = c(1, 3, NA))
+  out <- tabstat(d, x, .by = g)
+  expect_equal(out$g, c("A", NA))
+  expect_equal(out$mean, c(1, 3))
+  expect_equal(tabstat(d, x, .by = g, .missing = FALSE)$mean, 1)
+})

@@ -38,7 +38,10 @@ test_that("cut_breaks() uses egen cut()'s left-closed intervals", {
     at <- if (narrow) c(0, 2.5, 5, 10) else c(-10, 0, 2.5, 5, 10, 40)
     expected <- if (narrow) cuts$c_in else cuts$c_at
     codes <- if (narrow) cuts$c_inic else cuts$c_ic
-    expect_equal(cut_breaks(x, breaks = at), expected)
+    intervals <- cut_breaks(x, breaks = at)
+    expect_true(is.ordered(intervals))
+    expect_equal(at[as.integer(intervals)], expected)
+    expect_equal(cut_breaks(x, breaks = at, labels = NULL), expected)
     expect_identical(
       cut_breaks(x, breaks = at, labels = FALSE),
       as.integer(codes)

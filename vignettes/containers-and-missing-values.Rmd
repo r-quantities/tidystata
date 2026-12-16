@@ -137,11 +137,12 @@ imported <- tibble(
   )
 )
 
-imported |> fre(answer, .missing = TRUE)
+imported |> fre(answer)
 ```
 
-Tables omit empty strings, ordinary, tagged and SPSS missing values by default.
-With `.missing = TRUE`, distinct Stata tags form separate categories.
+Tables include empty strings, ordinary, tagged and SPSS missing values as
+missing categories. Distinct Stata tags form separate categories. Use
+`.missing = FALSE` to exclude missing responses.
 Numeric summaries exclude them from calculations. `decode()` reads value
 labels, but does not itself turn every labelled refusal into ordinary `NA`.
 For calculations outside haven-aware functions, explicitly normalise special

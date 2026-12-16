@@ -20,7 +20,7 @@ xtile(x, n = 4, labels = NULL, method = c("quantile", "rank"), wt = NULL)
 
 cut_length(x, n = 4, labels = NULL)
 
-cut_breaks(x, breaks = NULL, labels = NULL, right = FALSE)
+cut_breaks(x, breaks = NULL, labels = TRUE, right = FALSE)
 }
 \arguments{
 \item{x}{A numeric vector. \code{cut_quantile()} also accepts logical vectors,
@@ -32,7 +32,8 @@ first.}
 
 \item{labels}{With explicit boundaries and \code{right = FALSE}, \code{NULL} returns
 lower boundaries, \code{FALSE} returns zero-based integer codes (\code{icodes}),
-and \code{TRUE} requests interval labels. Other modes use one-based codes
+and \code{TRUE} (the default for \code{cut_breaks()}) returns ordered interval labels.
+Other modes use one-based codes
 with \code{FALSE} and interval labels by default, except for grouped quantiles.
 A character vector supplies labels for the effective groups.}
 

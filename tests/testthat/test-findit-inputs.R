@@ -38,17 +38,20 @@ test_that("comma arguments select tabulation examples without evaluation", {
   sex <- region <- gen <- stop
   two <- findit(tab, sex, region)
   expect_identical(two$stata[1], "tabulate sex region")
-  expect_identical(two$r[1], "tab2(data, sex, region)")
+  expect_identical(two$r[1], "tab2(data, sex, region, .missing = FALSE)")
   expect_lte(nrow(two), 10L)
   expect_named(two, c("match", "stata", "r", "package", "task"))
   expect_identical(findit(ta, sex, region)$r[1], two$r[1])
   expect_identical(findit("tabulate", "sex", "region")$r[1], two$r[1])
   expect_identical(findit(tab, gen)$r[1], "as_dummy(data, x)")
   expect_identical(findit(tab, sex, gen)$r[1], "as_dummy(data, sex)")
-  expect_identical(findit(tab, "gen")$r[1], "tab(data, gen)")
+  expect_identical(findit(tab, "gen")$r[1], "tab(data, gen, .missing = FALSE)")
   cmd <- "tab"
   column <- "sex"
-  expect_identical(findit(!!cmd, !!column)$r[1], "tab(data, sex)")
+  expect_identical(
+    findit(!!cmd, !!column)$r[1],
+    "tab(data, sex, .missing = FALSE)"
+  )
   out <- capture.output(print(two))
   expect_identical(sum(startsWith(out, "Stata: ")), 1L)
   expect_false(any(startsWith(out, "# tab()")))
@@ -107,14 +110,17 @@ test_that("supplied names bind in Stata operand order across command families", 
 
 test_that("customization is simultaneous and leaves incompatible examples intact", {
   found <- findit_customize(findit_lookup("tab"), rlang::exprs(sex, region))
-  expect_true("tab(data, x)" %in% found$r)
+  expect_true("tab(data, x, .missing = FALSE)" %in% found$r)
   full <- capture.output(print(found, n = Inf))
   expect_identical(sum(startsWith(full, "Stata: ")), nrow(findit(tab)))
   expect_true(any(grepl("retain.*placeholder", full)))
-  expect_identical(findit(tab, x2, x1)$r[1], "tab2(data, x2, x1)")
+  expect_identical(
+    findit(tab, x2, x1)$r[1],
+    "tab2(data, x2, x1, .missing = FALSE)"
+  )
   expect_identical(
     findit(tab, `first name`, `last name`)$r[1],
-    "tab2(data, `first name`, `last name`)"
+    "tab2(data, `first name`, `last name`, .missing = FALSE)"
   )
   expect_identical(
     findit(subinstr, output, source)$r[1],
@@ -195,7 +201,7 @@ test_that("hints retain alternatives and explicit print limits remain authoritat
   )))
   withr::local_envvar(LANGUAGE = "zh_CN")
   found <- findit(tab, sex, region)
-  expect_identical(found$r[1], "tab2(data, sex, region)")
+  expect_identical(found$r[1], "tab2(data, sex, region, .missing = FALSE)")
   expect_identical(sum(startsWith(capture.output(print(found)), "Stata: ")), 1L)
 })
 

@@ -31,7 +31,7 @@
 #'   the statistics and their order. Use `p0` to `p100` for percentiles,
 #'   including decimals such as `p2.5`.
 #' @param .missing Retain groups with missing keys. Defaults to `TRUE` for
-#'   `summ()` and `FALSE` for `tabstat()`, as in Stata's `tabstat, by()`.
+#'   both `summ()` and `tabstat()`. Use `FALSE` for Stata's `tabstat, by()` sample.
 #'   Numeric calculations always exclude missing measurements.
 #' @param .name If `TRUE`, always include the `name` column. By default, it is
 #'   omitted when exactly one variable is summarised.
@@ -356,7 +356,7 @@ tabstat <- function(
   .keep_all = FALSE,
   .detail = FALSE,
   .stat = "mean",
-  .missing = FALSE,
+  .missing = TRUE,
   .name = FALSE,
   .type = c("list", "table", "tibble"),
   .duration_format = c("long", "compact"),

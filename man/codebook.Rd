@@ -4,7 +4,7 @@
 \alias{codebook}
 \title{Inspect a dataset's codebook}
 \usage{
-codebook(.data, ..., .detail = FALSE)
+codebook(.data, ..., .detail = TRUE)
 }
 \arguments{
 \item{.data}{A data frame, tibble, or data.table.}
@@ -14,16 +14,17 @@ codebook(.data, ..., .detail = FALSE)
 \code{\link[=select_or_transmute]{select_or_transmute()}}. Existing columns, selection helpers, and named
 expressions can be mixed. Omit to include all columns.}
 
-\item{.detail}{Add \code{miss_n} and \code{miss_pct} (0–100) before \code{unique}.
+\item{.detail}{Include \code{miss_n} and \code{miss_pct} (0–100) before \code{unique}.
+Defaults to \code{TRUE}.
 The percentage is missing for zero rows.}
 }
 \value{
 An ungrouped table with one row per selected variable, in selection
-order, and columns \code{variable}, \code{type}, \code{n} (observed values), and \code{unique}
-(distinct observed values). A \code{label} column is included when labels are
+order, with \code{variable}, \code{type}, \code{n} (observed values), \code{miss_n},
+\code{miss_pct}, and \code{unique} (distinct observed values). A \code{label} column is included when labels are
 available. Empty or entirely missing columns have zero counts; selecting no
-columns returns zero rows with \code{variable}, \code{type}, \code{n}, and \code{unique}
-columns. The input's data.frame, tibble, or data.table container and
+columns returns zero rows with the same schema. The input's data.frame,
+tibble, or data.table container and
 supported preview settings are preserved; other subclasses are not
 reconstructed.
 }
@@ -54,7 +55,7 @@ Unlabelled variables receive \code{NA} when a label column is present.
 # All variables
 codebook(lifeexp)
 
-codebook(lifeexp, .detail = TRUE)
+codebook(lifeexp, .detail = FALSE)
 
 # Selected variables
 codebook(lifeexp, 1:4)

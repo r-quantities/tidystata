@@ -26,22 +26,20 @@
 
 ## Breaking changes
 
-* `tab*()` and `fre*()` exclude missing responses by default. Set
-  `.missing = TRUE` to count them. `tabstat()` excludes missing group keys
-  by default. `mrtab()` requires at least one selection unless `.include = TRUE`.
 * Frequency weights must be integers. Zero weights exclude rows from
-  counts, estimates and quantile codes. Empty strings count as missing in
-  tables and indicators. Distinct Stata missing tags retain their identity
-  in groups, tabulations and duplicate checks.
+  counts, estimates and quantile codes.
 * Numeric summaries return zero for an empty sum and raw median absolute
   deviation. Multiply raw MAD by 1.4826 for the former scale.
-* `cut_breaks()` with explicit left-closed boundaries returns lower endpoints,
-  or zero-based codes with `labels = FALSE`. Request `labels = TRUE` for
-  interval factors. Values outside the boundaries and at the upper endpoint
-  become missing. Quantile bins now accept constants and check group limits.
-* Empty strings count as missing in codebooks, profiles and row counts.
-  Distinct Stata missing tags identify separate merge keys, panel IDs and
-  row categories. Weighted Pearson correlations use Stata's centering.
+* `cut_breaks()` returns ordered intervals by default. With explicit
+  left-closed boundaries, values outside the range and at the upper endpoint
+  become missing. Use `labels = NULL` for lower endpoints or `labels = FALSE`
+  for zero-based codes. Quantile bins now accept constants and check group limits.
+* `codebook()` includes missing counts and percentages by default. Use
+  `.detail = FALSE` to get the previous compact columns.
+* Empty strings count as missing in tables, indicators, codebooks, profiles
+  and row counts. Stata missing tags remain distinct in groups, tabulations,
+  duplicate checks, merge keys, panel IDs and row categories.
+* Weighted Pearson correlations use Stata's centering.
 
 ## Other changes
 
@@ -50,9 +48,14 @@
 
 * `profile_data()` reports typed numeric, categorical, text, logical and
   calendar summaries in one table.
-* `codebook(.detail = TRUE)` adds missing counts and percentages.
+* Use `.missing = FALSE` to omit missing responses from frequency tables
+  and their tests, or to exclude missing group keys in `tabstat()`.
+  Two-way tests report when they include missing categories.
 * `mrtab()` reports multiple selections by respondent and by response.
-* `tab2()` and `fre2()` offer two-sided Fisher tests with `.fisher = TRUE`.
+  By default a respondent must select at least one item. Set `.include = TRUE`
+  to count respondents who answered at least one item, including nonselections.
+* `tab2()` and `fre2()` offer two-sided Fisher tests for 2×2 tables with
+  `.fisher = TRUE`.
 * `tab()` and related functions keep unused levels and labelled categories
   with `.drop = FALSE`.
 

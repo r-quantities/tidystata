@@ -56,3 +56,29 @@ test_that("Fisher and Pearson use observed counts before percentages", {
   expect_error(tab2(d[1:2, ], a, b, .fisher = TRUE), "nonempty")
   expect_null(attr(tab2(d, a, b), "fisher"))
 })
+
+test_that("frequency tables include missing responses with eligible weights", {
+  d <- tibble::tibble(
+    x = c(1, NA, 1, 2),
+    y = c(1, 1, NA, NA),
+    w = c(2, 3, 0, NA)
+  )
+  joint <- suppressMessages(tab(d, x, y, .wt = w))
+  expect_equal(joint$n, c(2, 3))
+  expect_equal(joint$percent, c(40, 60))
+  expect_equal(joint$valid, c(100, NA))
+  expect_equal(suppressMessages(tab(d, x, y, .wt = w, .missing = FALSE))$n, 2)
+  for (fn in list(tab, tab1, tab2, fre, fre1, fre2)) {
+    expect_identical(fn(d, x, y), fn(d, x, y, .missing = TRUE))
+    expect_false(identical(fn(d, x, y), fn(d, x, y, .missing = FALSE)))
+  }
+})
+
+test_that("Fisher can include missing responses in a two by two table", {
+  d <- tibble::tibble(x = c(1, 1, NA, NA), y = c(1, 2, 1, 2))
+  expect_message(
+    out <- fre2(d, x, y, .fisher = TRUE),
+    "Missing categories are included"
+  )
+  expect_equal(attr(out, "fisher")$p_value, 1)
+})

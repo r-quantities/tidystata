@@ -122,8 +122,8 @@ unknown_centre <- scored |>
 unknown_centre |> summ(score, .by = centre, .stat = c("n", "mean"))
 ```
 
-Use `.missing = FALSE` to exclude missing **grouping keys**. This is the
-default for `tabstat()`. Use `.missing = TRUE` to retain those groups.
+Both functions retain missing **grouping keys** by default. Use
+`.missing = FALSE` to exclude them, as in Stata's `tabstat, by()`.
 
 ```{r exclude-missing-centre}
 unknown_centre |>

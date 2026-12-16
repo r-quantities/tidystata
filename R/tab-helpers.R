@@ -776,12 +776,19 @@ result_to_flextable <- function(
   ft
 }
 
-xtab_fisher <- function(out) {
+xtab_fisher <- function(out, test_missing) {
   counts <- as.matrix(out[-1L])
   counts <- counts[rowSums(counts) > 0, colSums(counts) > 0, drop = FALSE]
   if (!identical(dim(counts), c(2L, 2L))) {
     cli::cli_abort(
-      "Fisher's exact test requires two nonempty rows and two nonempty columns."
+      c(
+        "Fisher's exact test requires two nonempty rows and two nonempty columns.",
+        if (test_missing && any(dim(counts) > 2L)) {
+          c(
+            i = "Use {.code .missing = FALSE} to tabulate and test complete cases."
+          )
+        }
+      )
     )
   }
   if (sum(counts) > .Machine$integer.max) {

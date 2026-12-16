@@ -29,7 +29,7 @@ tabstat(
   .keep_all = FALSE,
   .detail = FALSE,
   .stat = "mean",
-  .missing = FALSE,
+  .missing = TRUE,
   .name = FALSE,
   .type = c("list", "table", "tibble"),
   .duration_format = c("long", "compact"),
@@ -66,7 +66,7 @@ the statistics and their order. Use \code{p0} to \code{p100} for percentiles,
 including decimals such as \code{p2.5}.}
 
 \item{.missing}{Retain groups with missing keys. Defaults to \code{TRUE} for
-\code{summ()} and \code{FALSE} for \code{tabstat()}, as in Stata's \verb{tabstat, by()}.
+both \code{summ()} and \code{tabstat()}. Use \code{FALSE} for Stata's \verb{tabstat, by()} sample.
 Numeric calculations always exclude missing measurements.}
 
 \item{.name}{If \code{TRUE}, always include the \code{name} column. By default, it is

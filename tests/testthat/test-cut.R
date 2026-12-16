@@ -168,7 +168,9 @@ test_that("cut_length: very wide range", {
 test_that("cut_breaks: basic functionality with explicit breaks", {
   x <- 1:100
   result <- cut_breaks(x, breaks = c(25, 50, 75))
-  expect_equal(result[25:49], rep(25, 25))
+  expect_true(is.ordered(result))
+  expect_identical(levels(result), c("[25,50)", "[50,75)"))
+  expect_equal(as.character(result[25:49]), rep("[25,50)", 25))
   expect_equal(sum(is.na(result)), 50)
 })
 
@@ -190,7 +192,11 @@ test_that("cut_breaks: right=TRUE - intervals closed on right", {
 test_that("cut_breaks: right=FALSE (default) - intervals closed on left", {
   x <- c(1, 25, 50, 75, 100)
   result <- cut_breaks(x, breaks = c(25, 50, 75), right = FALSE)
-  expect_equal(result, c(NA, 25, 50, NA, NA))
+  expect_equal(as.character(result), c(NA, "[25,50)", "[50,75)", NA, NA))
+  expect_identical(
+    cut_breaks(x, breaks = c(25, 50, 75), labels = NULL),
+    c(NA, 25, 50, NA, NA)
+  )
 })
 
 test_that("cut_breaks: with custom labels", {

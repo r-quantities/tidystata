@@ -31,7 +31,8 @@
 #'   intervals spanning the data, including the minimum.
 #' @param labels With explicit boundaries and `right = FALSE`, `NULL` returns
 #'   lower boundaries, `FALSE` returns zero-based integer codes (`icodes`),
-#'   and `TRUE` requests interval labels. Other modes use one-based codes
+#'   and `TRUE` (the default for `cut_breaks()`) returns ordered interval labels.
+#'   Other modes use one-based codes
 #'   with `FALSE` and interval labels by default, except for grouped quantiles.
 #'   A character vector supplies labels for the effective groups.
 #'
@@ -298,7 +299,7 @@ cut_length <- function(x, n = 4, labels = NULL) {
 
 #' @rdname cut
 #' @export
-cut_breaks <- function(x, breaks = NULL, labels = NULL, right = FALSE) {
+cut_breaks <- function(x, breaks = NULL, labels = TRUE, right = FALSE) {
   # Interval labels use a decimal point: "[0,5,1,25)" would be ambiguous.
   rlang::local_options(OutDec = ".")
   x <- cut_numeric_input(x)
@@ -363,7 +364,7 @@ cut_breaks <- function(x, breaks = NULL, labels = NULL, right = FALSE) {
     breaks = breaks,
     include.lowest = TRUE,
     right = right,
-    labels = labels,
+    labels = if (isTRUE(labels)) NULL else labels,
     ordered_result = TRUE
   )
 }

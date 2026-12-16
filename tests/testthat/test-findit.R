@@ -69,7 +69,7 @@ test_that("findit() follows Stata's minimum abbreviations", {
   expect_identical(findit(regr), regress, ignore_attr = "input")
   expect_identical(findit(regress), regress, ignore_attr = "input")
   expect_identical(findit(su)$r, findit(summarize)$r)
-  expect_true("tab(data, x)" %in% findit(ta)$r)
+  expect_true("tab(data, x, .missing = FALSE)" %in% findit(ta)$r)
   expect_true("browse(data)" %in% findit(br)$r)
   # Shorter than the minimum abbreviation, or not a prefix: no command match.
   data <- findit_entries()

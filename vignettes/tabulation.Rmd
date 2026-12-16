@@ -43,12 +43,12 @@ survey <- tribble(
 )
 
 survey |> tab(satisfied)
-survey |> tab(satisfied, .missing = TRUE)
+survey |> tab(satisfied, .missing = FALSE)
 ```
 
 Seven participants said yes, three said no, and two did not answer.
-The first table uses only the ten observed answers. The second includes
-missing responses, as in Stata's `tabulate, missing`. Read its columns as follows.
+The first table includes missing responses, as in Stata's `tabulate, missing`.
+The second uses only the ten observed answers.
 
 | Column | Question |
 |--------|----------|
@@ -71,7 +71,7 @@ The three `tab` functions answer different questions using the same columns.
 is a centre-answer combination:
 
 ```{r joint}
-survey |> tab(centre, satisfied, .missing = TRUE)
+survey |> tab(centre, satisfied)
 ```
 
 Here `percent` and `cum` use all twelve participants; `valid` and `valid_cum`
@@ -105,7 +105,8 @@ mrtab(travel, bus:walk)
 For a single-choice factor, `tab()` and its relatives accept `.drop = FALSE`
 to keep declared but unobserved categories with zero counts. For a sparse
 two-by-two table, use `tab2(travel, bus, walk, .fisher = TRUE)`. The exact
-test removes zero margins. Only `.missing = TRUE` includes missing responses.
+test removes zero margins. If missing categories make the table larger
+than 2×2, use `.missing = FALSE` for a complete-case test.
 
 ### How do the centres compare side by side?
 
@@ -116,13 +117,17 @@ counts by default.
 survey |> tab2(centre, satisfied)
 ```
 
+With `.chi2 = TRUE`, missing responses form a category in the test by
+default. To compare only participants who answered, use
+`tab2(survey, centre, satisfied, .chi2 = TRUE, .missing = FALSE)`.
+
 To compare satisfaction within each centre, use row percentages. Each row
 includes missing responses. The bottom row gives the distribution across
 all centres. Use `.pct = "column"` to compare centres within each response
 or `.pct = "overall"` for each cell's share of all observations.
 
 ```{r cross-percent}
-survey |> fre2(centre, satisfied, .pct = "row", .missing = TRUE)
+survey |> fre2(centre, satisfied, .pct = "row")
 ```
 
 With more than two selected variables, `tab2()` returns a list of tables for
@@ -135,7 +140,7 @@ To compare satisfaction rates, put the centre in `.by` instead of counting
 it as another measured variable:
 
 ```{r within-centres}
-survey |> tab(satisfied, .by = centre, .missing = TRUE)
+survey |> tab(satisfied, .by = centre)
 ```
 
 Both centres have six participants and five observed answers. Riverside's
@@ -219,7 +224,7 @@ register <- tribble(
   NA,              2
 )
 
-register |> tab(satisfied, .wt = people, .missing = TRUE)
+register |> tab(satisfied, .wt = people)
 ```
 
 This reproduces the individual-level table. Whole-number frequency weights sum to the
@@ -232,7 +237,8 @@ complex survey design.
 ## Association tests and longer tables
 
 For an association test, `.chi2 = TRUE` adds Pearson's chi-square and Cramer's V.
-The default test omits missing responses separately for each pair.
+The test uses the displayed counts and reports when it includes missing
+categories. Use `.missing = FALSE` for a complete-case table and test.
 
 ```{r association}
 association <- survey |>

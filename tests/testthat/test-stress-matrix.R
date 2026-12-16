@@ -139,7 +139,7 @@ test_that("S-002 cut_length() rejects non-finite or empty input clearly", {
 
 test_that("S-003 cut_breaks() handles empty input without base warnings", {
   expect_no_warning(out <- cut_breaks(numeric(0), breaks = c(0, 2)))
-  expect_identical(out, double())
+  expect_identical(out, ordered(character(), levels = "[0,2)"))
   expect_length(out, 0L)
 })
 

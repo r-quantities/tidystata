@@ -42,7 +42,7 @@
 #'   function. Defaults to `FALSE` for `tab()`, `tab1()`, and `tab2()`; the
 #'   `fre()` family always includes totals.
 #' @param .missing Include missing measured categories in counts, percentages
-#'   and tests, like Stata's `tabulate, missing`. Defaults to `FALSE`. Each
+#'   and tests, like Stata's `tabulate, missing`. Defaults to `TRUE`. Each
 #'   variable or pair uses its own sample. Group keys are kept separately.
 #' @param .wt Optional numeric column or one weight per input row. Zero and
 #'   missing weights exclude rows. Negative weights are invalid.
@@ -73,6 +73,7 @@
 #' @param .fisher Report a two-sided Fisher exact test. After removing
 #'   zero margins, each table must be 2 by 2. Use unweighted data or whole
 #'   frequency weights. As for `.chi2`, visible missing categories count.
+#'   Stata also supports exact tests of larger tables.
 #'   The `"fisher"` attribute contains `p_value`, the conditional `odds_ratio`
 #'   and 95% limits `conf_low` and `conf_high`. Flextables use a footer.
 #' @param .pct For wide tables, return counts (`"none"`, the default) or
@@ -122,9 +123,9 @@
 #' * `valid_cum`: Cumulative `valid`, in displayed order, omitting missing
 #'   measured categories.
 #'
-#' By default, `percent` and `valid` use the complete sample. With
-#' `.missing = TRUE`, `percent` includes missing responses and `valid` still
-#' uses complete observations. Missing grouping keys remain ordinary groups.
+#' By default, `percent` includes missing responses and `valid` uses complete
+#' observations. With `.missing = FALSE`, both use the complete sample.
+#' Missing grouping keys remain ordinary groups.
 #'
 #' **Missing values and category order**
 #'
@@ -170,9 +171,9 @@
 #' total throughout. Tests always use counts before adding margins.
 #'
 #' With `.chi2 = TRUE`, Pearson's chi-square test uses the
-#' displayed categories. Set `.missing = TRUE` to include missing responses
-#' as categories in the test. Empty rows and
-#' columns are excluded from the calculation.
+#' displayed categories. Empty rows and columns are excluded from the
+#' calculation. Both tests report when they include missing categories.
+#' Use `.missing = FALSE` for a complete-case table and test.
 #'
 #' Let `O_ij` be an observed cell count, `E_ij` its expected count under
 #' independence, `r` the number of nonempty rows, `c` the number of nonempty
@@ -253,7 +254,7 @@ tab <- function(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .drop = TRUE,
-  .missing = FALSE
+  .missing = TRUE
 ) {
   if (!missing(.drop)) {
     check_bool(.drop)
@@ -350,7 +351,7 @@ tab1 <- function(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .drop = TRUE,
-  .missing = FALSE
+  .missing = TRUE
 ) {
   if (!missing(.drop)) {
     check_bool(.drop)
@@ -457,7 +458,7 @@ tab2 <- function(
   .pct = c("none", "row", "column", "overall"),
   .drop = TRUE,
   .fisher = FALSE,
-  .missing = FALSE
+  .missing = TRUE
 ) {
   local_wrapper_error_call()
   check_data_frame(.data)
@@ -657,7 +658,7 @@ fre2 <- function(
   .pct = c("none", "row", "column", "overall"),
   .drop = TRUE,
   .fisher = FALSE,
-  .missing = FALSE
+  .missing = TRUE
 ) {
   tab2(
     .data,
@@ -704,7 +705,21 @@ tab2_pair <- function(
   # Cross-tabulate
   out <- tab2_data(.data, weights, drop = .drop)
   test <- if (.chi2) xtab_chi2(out) else NULL
-  exact <- if (.fisher) xtab_fisher(out) else NULL
+  test_missing <- .missing &&
+    ((!is.null(test) && !is.na(test$statistic)) || .fisher) &&
+    any(vapply(
+      .data,
+      function(x) !is.list(x) && any(stata_missing(x)),
+      logical(1)
+    ))
+  exact <- if (.fisher) xtab_fisher(out, test_missing) else NULL
+  if (test_missing) {
+    note <- paste(
+      "Missing categories are included in this test.",
+      "Use `.missing = FALSE` for complete-case inference."
+    )
+    rlang::inform(note)
+  }
   if (.total) {
     out <- tab2_add_total(out, .data)
   }
@@ -718,6 +733,9 @@ tab2_pair <- function(
     }
     if (!is.null(exact)) {
       out <- flextable::add_footer_lines(out, attr(exact, "text"))
+    }
+    if (test_missing) {
+      out <- flextable::add_footer_lines(out, note)
     }
     return(out)
   }
@@ -747,7 +765,7 @@ fre <- function(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .drop = TRUE,
-  .missing = FALSE
+  .missing = TRUE
 ) {
   if (!missing(.drop)) {
     check_bool(.drop)
@@ -828,7 +846,7 @@ fre1 <- function(
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
   .drop = TRUE,
-  .missing = FALSE
+  .missing = TRUE
 ) {
   if (!missing(.drop)) {
     check_bool(.drop)

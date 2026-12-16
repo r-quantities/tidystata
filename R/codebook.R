@@ -3,7 +3,8 @@
 #' Inspect the types, observed counts, distinct observed values, and variable
 #' labels of a dataset or selected columns.
 #'
-#' @param .detail Add `miss_n` and `miss_pct` (0–100) before `unique`.
+#' @param .detail Include `miss_n` and `miss_pct` (0–100) before `unique`.
+#'   Defaults to `TRUE`.
 #'   The percentage is missing for zero rows.
 #' @param .data A data frame, tibble, or data.table.
 #' @param ... <[`tidy-select`][dplyr_tidy_select]> or
@@ -12,11 +13,11 @@
 #'   expressions can be mixed. Omit to include all columns.
 #'
 #' @returns An ungrouped table with one row per selected variable, in selection
-#'   order, and columns `variable`, `type`, `n` (observed values), and `unique`
-#'   (distinct observed values). A `label` column is included when labels are
+#'   order, with `variable`, `type`, `n` (observed values), `miss_n`,
+#'   `miss_pct`, and `unique` (distinct observed values). A `label` column is included when labels are
 #'   available. Empty or entirely missing columns have zero counts; selecting no
-#'   columns returns zero rows with `variable`, `type`, `n`, and `unique`
-#'   columns. The input's data.frame, tibble, or data.table container and
+#'   columns returns zero rows with the same schema. The input's data.frame,
+#'   tibble, or data.table container and
 #'   supported preview settings are preserved; other subclasses are not
 #'   reconstructed.
 #'
@@ -44,7 +45,7 @@
 #' # All variables
 #' codebook(lifeexp)
 #'
-#' codebook(lifeexp, .detail = TRUE)
+#' codebook(lifeexp, .detail = FALSE)
 #'
 #' # Selected variables
 #' codebook(lifeexp, 1:4)
@@ -60,7 +61,7 @@
 #' codebook(starwars, ends_with("color"))
 #' @family inspection functions
 #' @export
-codebook <- function(.data, ..., .detail = FALSE) {
+codebook <- function(.data, ..., .detail = TRUE) {
   if (!missing(.detail)) {
     check_bool(.detail)
   }

@@ -114,7 +114,10 @@ test_that("Stata sample rules match for zero weights and degenerate inputs", {
     expect_equal(empty$sum, boundary[["empty_sum"]])
     expect_error(fn(d, x, .wt = 1.25), "whole")
   }
-  expect_equal(tabstat(d, x, .by = g, .stat = "n")$n, boundary[["by_n"]])
+  expect_equal(
+    tabstat(d, x, .by = g, .stat = "n", .missing = FALSE)$n,
+    boundary[["by_n"]]
+  )
   expect_equal(
     tab(d, x, .wt = w, .wt_type = "analytic")$n,
     rep(boundary[["zero_count"]], 3)
@@ -163,8 +166,8 @@ test_that("tables and key identity reproduce Stata missing categories", {
     y = c(1, 2, 1, 2, 1, 1),
     s = c("a", "b", "", "a", "", "b")
   )
-  a <- attr(tab2(d, x, y, .missing = TRUE, .chi2 = TRUE), "chi2")
-  b <- attr(tab2(d, x, y, .chi2 = TRUE), "chi2")
+  a <- attr(tab2(d, x, y, .chi2 = TRUE), "chi2")
+  b <- attr(tab2(d, x, y, .chi2 = TRUE, .missing = FALSE), "chi2")
   expect_stata_cells(a$statistic, boundary[["tag_chi"]])
   expect_stata_cells(a$cramers_v, boundary[["tag_v"]])
   expect_stata_cells(b$statistic, boundary[["complete_chi"]])
@@ -175,19 +178,26 @@ test_that("tables and key identity reproduce Stata missing categories", {
   expect_true(all(c(".a", ".b") %in% names(tab2(d, y, x, .missing = TRUE))))
   expect_equal(duplicates_tag(d, x)$dup[5], boundary[["duplicate"]])
   expect_invisible(isid(d[3:6, ], x, .missing = TRUE))
-  expect_equal(sum(tab(d, s)$n), boundary[["string_n"]])
+  expect_equal(sum(tab(d, s, .missing = FALSE)$n), boundary[["string_n"]])
   expect_equal(misstable(d, s)$miss_n, boundary[["empty_string"]])
   expect_equal(as_dummy(d, s, .names = "index")$s_1[3], boundary[["dummy"]])
   m <- data.frame(x = c(0, 1, 1, rep(NA, 6)), y = c(0, 1, 0, rep(1, 6)))
-  default <- tab2(m, x, y, .chi2 = TRUE, .fisher = TRUE)
-  inclusive <- tab2(m, x, y, .missing = TRUE, .chi2 = TRUE)
+  complete <- tab2(m, x, y, .chi2 = TRUE, .fisher = TRUE, .missing = FALSE)
+  expect_message(
+    inclusive <- tab2(m, x, y, .chi2 = TRUE),
+    "Missing categories are included"
+  )
+  expect_equal(attr(complete, "chi2")$n, 3)
+  expect_equal(attr(inclusive, "chi2")$n, 9)
+  expect_error(tab2(m, x, y, .fisher = TRUE), "missing = FALSE")
+  expect_message(fre2(m, x, y, .chi2 = TRUE), "Missing categories are included")
   expect_stata_cells(
-    attr(default, "chi2")$p_value,
+    attr(complete, "chi2")$p_value,
     boundary[["default_p"]],
     TRUE
   )
   expect_stata_cells(
-    attr(default, "fisher")$p_value,
+    attr(complete, "fisher")$p_value,
     boundary[["fisher"]],
     TRUE
   )
