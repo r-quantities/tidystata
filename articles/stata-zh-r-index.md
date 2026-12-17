@@ -1366,6 +1366,7 @@ R 函数按包分组。已关联的 Stata
 ## srvyr
 
 - `as_survey_design()` — 声明抽样设计
+- `interact()` — 组合调查类别以估计联合比例 Stata: `svy: tabulate`
 - `survey_mean()` — 考虑抽样设计的加权均值
 - `survey_prop()` — 考虑抽样设计的加权比例
 - `survey_quantile()` — 加权分位数 Stata: `epctile`
@@ -1969,6 +1970,8 @@ R 函数按包分组。已关联的 Stata
   允许缺失键值和空字符串
 - [`misstable()`](https://socimh.github.io/tidystata/reference/misstable.md)
   — 每个变量的缺失值，或缺失值模式
+- [`mrtab()`](https://socimh.github.io/tidystata/reference/mrtab.md) —
+  按受访者和选择次数分别统计多选题结果
 - [`mvdecode()`](https://socimh.github.io/tidystata/reference/na_conversion.md)
   — 把指定代码改为缺失值
 - [`mvencode()`](https://socimh.github.io/tidystata/reference/na_conversion.md)
@@ -1992,6 +1995,8 @@ R 函数按包分组。已关联的 Stata
 - [`print_interval()`](https://socimh.github.io/tidystata/reference/special-print.md)
   —
   单次打印近似等间隔行，不插入分隔行；不可见地返回完整输入，不改变已有预览偏好
+- [`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md)
+  — 按变量类型汇总并报告非缺失和缺失个数
 - [`pwcorr()`](https://socimh.github.io/tidystata/reference/corr.md) —
   默认使用成对完整样本计算 Pearson 或 Spearman 相关；.listwise
   使用同一完整样本并保留 p 值，可在各组内做 Bonferroni 或 Sidak 校正

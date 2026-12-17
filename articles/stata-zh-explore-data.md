@@ -1160,7 +1160,7 @@ R `tidystata`
 
 ``` r
 
-tab1(data, x1, x2, x3)
+tab1(data, x1, x2, x3, .missing = FALSE)
 ```
 
 [与 Stata
@@ -1185,7 +1185,7 @@ R `tidystata`
 
 ``` r
 
-tab2(data, x1, x2)
+tab2(data, x1, x2, .missing = FALSE)
 ```
 
 [与 Stata
@@ -1254,7 +1254,7 @@ R `tidystata`
 
 ``` r
 
-tabstat(data, x1, x2, .by = group, .stat = c("mean", "sd"))
+tabstat(data, x1, x2, .by = group, .stat = c("mean", "sd"), .missing = FALSE)
 ```
 
 [与 Stata
@@ -1279,7 +1279,7 @@ R `tidystata`
 
 ``` r
 
-tab(data, x)
+tab(data, x, .missing = FALSE)
 ```
 
 [与 Stata
@@ -1302,7 +1302,7 @@ R `tidystata`
 
 ``` r
 
-tab2(data, x1, x2)
+tab2(data, x1, x2, .missing = FALSE)
 ```
 
 [与 Stata
@@ -1330,7 +1330,7 @@ R `tidystata`
 
 ``` r
 
-tab(data, x, .by = g)
+tab(data, x, .by = g, .missing = FALSE)
 ```
 
 [与 Stata
@@ -1353,7 +1353,7 @@ R `tidystata`
 
 ``` r
 
-tab(data, x, .wt = w, .wt_type = "analytic")
+tab(data, x, .wt = w, .wt_type = "analytic", .missing = FALSE)
 ```
 
 [与 Stata
@@ -1376,7 +1376,7 @@ R `tidystata`
 
 ``` r
 
-tab(data, x, .wt = n)
+tab(data, x, .wt = n, .missing = FALSE)
 ```
 
 [与 Stata
@@ -1419,7 +1419,7 @@ R `tidystata`
 
 ``` r
 
-summ(data, y, .by = x)
+summ(data, y, .by = x, .missing = FALSE)
 ```
 
 [与 Stata
@@ -1442,15 +1442,13 @@ R `tidystata`
 
 ``` r
 
-tab2(dplyr::filter(data, !is.na(x1), !is.na(x2)), x1, x2, .chi2 = TRUE)
+tab2(data, x1, x2, .chi2 = TRUE, .missing = FALSE)
 ```
 
 [与 Stata
 有差异](https://socimh.github.io/tidystata/articles/coming-from-stata-zh.html#example-labels)
-为匹配不带missing选项的Stata tabulate,
-chi2，先剔除任一变量缺失的观测；否则tab2将显示的缺失类别也纳入Pearson检验。
-tidystata 默认保留缺失类别；Stata tabulate 仅在指定 missing 时保留。使用
-.missing = FALSE 可匹配 Stata。
+列联表与 Pearson 检验使用相同的观测。保留 .missing = FALSE 可匹配 Stata
+的完整观测样本。
 
 [Stata 参考](https://www.stata.com/manuals/rtabulatetwoway.pdf) · [R
 参考](https://socimh.github.io/tidystata/reference/)

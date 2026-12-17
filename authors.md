@@ -7,16 +7,16 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/socimh/tidystata/blob/v0.4.3/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/socimh/tidystata/blob/master/DESCRIPTION)
 
 Shen M (2026). *tidystata: Data Exploration and Preparation Inspired by
-'Stata'*. R package version 0.4.3,
+'Stata'*. R package version 0.5.0,
 <https://github.com/socimh/tidystata>.
 
     @Manual{,
       title = {tidystata: Data Exploration and Preparation Inspired by 'Stata'},
       author = {Minghong Shen},
       year = {2026},
-      note = {R package version 0.4.3},
+      note = {R package version 0.5.0},
       url = {https://github.com/socimh/tidystata},
     }

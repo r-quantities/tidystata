@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul>
 </li>
@@ -66,7 +67,7 @@
       <h1>假设检验与置信区间</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/pkgdown/build-stata-reference.R" class="external-link"><code>pkgdown/build-stata-reference.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/pkgdown/build-stata-reference.R" class="external-link"><code>pkgdown/build-stata-reference.R</code></a></small>
       <div class="d-none name"><code>stata-zh-hypothesis-tests-and-confidence-intervals.Rmd</code></div>
     </div>
 
@@ -1311,7 +1312,7 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">tidystata</span><span class="fu">::</span><span class="fu"><a href="../reference/tab.html">tab2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">g</span>, <span class="va">b</span>, .chi2 <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">tidystata</span><span class="fu">::</span><span class="fu"><a href="../reference/tab.html">tab2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">g</span>, <span class="va">b</span>, .chi2 <span class="op">=</span> <span class="cn">TRUE</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">

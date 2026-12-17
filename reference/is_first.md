@@ -40,8 +40,9 @@ data-mask group when no arguments are supplied.
 "First" follows the current row order. Unlike
 [`duplicates_tag()`](https://socimh.github.io/tidystata/reference/keys.md),
 which counts the other rows sharing the same values, `is_first()` marks
-one row per group. Missing values include tagged and SPSS user-missing
-values.
+one row per group. Missing values include empty strings, tagged values
+and SPSS user-missing values. Distinct tags form separate groups with
+`.missing = TRUE`.
 
 ## See also
 

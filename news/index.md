@@ -1,5 +1,126 @@
 # Changelog
 
+## tidystata 0.5.0
+
+### Comparability with Stata
+
+- A reproducible comparison against StataNow 19.5 covers summary
+  statistics, correlations, tables, recoding, merges and panel
+  operations. The randomized runs checked more than 6.7 million values,
+  including individual rows and missing positions. Continuous results
+  agreed within 1e-12 times the larger of 1 and the absolute Stata
+  value. All 954 p-value comparisons agreed on significance at 0.05.
+- Pearson tests on three nearly collinear observations now follow
+  Stata’s covariance rounding. Spearman tests round intermediate rank
+  sums as Stata does, improving agreement for larger samples and sparse
+  ties. Warnings flag constant ranks, undefined beta tails and tests
+  with two observations.
+
+### Correctness fixes
+
+- Declared frequency levels preserve observed tagged missing categories
+  and counts. Empty strings sort consistently across grouping types.
+  Cross-tabs distinguish literal `"NA"` from missing column categories,
+  and stacked tables preserve displayed missing tags.
+- Pearson correlations apply Stata’s three-observation rounding in both
+  wide and long output.
+- Empty cutpoint vectors give a clear error, duplicate panel times get a
+  hint specific to the call, and numeric overflow in
+  [`destring()`](https://socimh.github.io/tidystata/reference/type_conversion.md)
+  is reported as an invalid conversion. Warnings shorten long inputs,
+  and
+  [`readr::problems()`](https://readr.tidyverse.org/reference/problems.html)
+  retains the full text.
+
+### Performance
+
+- Large grouped summaries, Pearson correlations, missingness tables and
+  quantile bins use faster calculations. Optional OpenMP support speeds
+  up large grouped summaries and listwise Pearson correlations. The
+  default remains one thread. Set `options(tidystata.threads = 2L)`
+  through `6L` to request additional threads.
+- [`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md)
+  and
+  [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md)
+  process wide integer datasets in batches. Panel shifts use direct
+  lookup for compact, interleaved panels.
+  [`destring()`](https://socimh.github.io/tidystata/reference/type_conversion.md),
+  [`tostring()`](https://socimh.github.io/tidystata/reference/type_conversion.md)
+  and
+  [`encode()`](https://socimh.github.io/tidystata/reference/type_conversion.md)
+  avoid repeated work on large inputs.
+
+### Breaking changes
+
+- Frequency weights must be integers. Zero weights exclude rows from
+  counts, estimates and quantile codes.
+- Numeric summaries return zero for an empty sum and raw median absolute
+  deviation. Multiply raw MAD by 1.4826 for the former scale.
+- [`cut_breaks()`](https://socimh.github.io/tidystata/reference/cut.md)
+  returns ordered intervals by default. With explicit left-closed
+  boundaries, values outside the range and at the upper endpoint become
+  missing. Use `labels = NULL` for lower endpoints or `labels = FALSE`
+  for zero-based codes. Quantile bins now accept constants and check
+  group limits.
+- [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md)
+  includes missing counts and percentages by default. Use
+  `.detail = FALSE` to get the previous compact columns.
+- Empty strings count as missing in tables, indicators, codebooks,
+  profiles and row counts. Stata missing tags remain distinct in groups,
+  tabulations, duplicate checks, merge keys, panel IDs and row
+  categories.
+- Weighted Pearson correlations use Stata’s centering.
+
+### Other changes
+
+- [`findit()`](https://socimh.github.io/tidystata/reference/findit.md)
+  adds survey table recipes for cell, row and column proportions. The
+  survey-analysis vignette compares survey and srvyr estimates with
+  Stata.
+
+- [`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md)
+  reports typed numeric, categorical, text, logical and calendar
+  summaries in one table.
+
+- Use `.missing = FALSE` to omit missing responses from frequency tables
+  and their tests, or to exclude missing group keys in
+  [`tabstat()`](https://socimh.github.io/tidystata/reference/summ.md).
+  Two-way tests report when they include missing categories.
+
+- [`mrtab()`](https://socimh.github.io/tidystata/reference/mrtab.md)
+  reports multiple selections by respondent and by response. By default
+  a respondent must select at least one item. Set `.include = TRUE` to
+  count respondents who answered at least one item, including
+  nonselections.
+
+- [`tab2()`](https://socimh.github.io/tidystata/reference/tab.md) and
+  [`fre2()`](https://socimh.github.io/tidystata/reference/tab.md) offer
+  two-sided Fisher tests for 2×2 tables with `.fisher = TRUE`.
+
+- [`tab()`](https://socimh.github.io/tidystata/reference/tab.md) and
+  related functions keep unused levels and labelled categories with
+  `.drop = FALSE`.
+
+- [`tab2()`](https://socimh.github.io/tidystata/reference/tab.md) and
+  [`fre2()`](https://socimh.github.io/tidystata/reference/tab.md) accept
+  `.pct` for row, column or overall percentages. Counts remain the
+  default.
+
+- [`stata_lag()`](https://socimh.github.io/tidystata/reference/panel.md),
+  [`stata_lead()`](https://socimh.github.io/tidystata/reference/panel.md)
+  and
+  [`stata_diff()`](https://socimh.github.io/tidystata/reference/panel.md)
+  accept an optional `id` vector for processing several panels in one
+  call.
+
+### Documentation
+
+- The [`xtile()`](https://socimh.github.io/tidystata/reference/cut.md)
+  help explains how missing measurements and weights count toward
+  Stata’s quantile group limit.
+- The frequency table help explains where empty-string rows appear and
+  how they contribute to missing subtotals.
+
 ## tidystata 0.4.3
 
 CRAN release: 2026-12-10

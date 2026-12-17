@@ -31,7 +31,7 @@ duplicates drop.
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,7 @@ duplicates drop.
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -62,7 +63,7 @@ duplicates drop.
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Check keys and duplicate rows</h1>
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/R/keys.R" class="external-link"><code>R/keys.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/R/keys.R" class="external-link"><code>R/keys.R</code></a></small>
       <div class="d-none name"><code>keys.Rd</code></div>
     </div>
 
@@ -147,8 +148,8 @@ reports that there are no rows to check. Checks preserve row order. Instead
 of Stata's <code>sort</code> and <code>using</code> options, use <code><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">dplyr::arrange()</a></code> to sort or
 <code><a href="https://haven.tidyverse.org/reference/read_dta.html" class="external-link">haven::read_dta()</a></code> to read a file first.
 Factor values equal to <code>""</code> are empty strings; whitespace is not trimmed.</p>
-<p>Duplicate identity follows stored values: ordinary and tagged <code>NA</code> values
-count as equal, <code>NaN</code> is a separate value, and distinct stored SPSS
+<p>Duplicate identity distinguishes ordinary <code>NA</code>, each Stata missing tag
+and <code>NaN</code>. Distinct stored SPSS
 user-missing codes remain distinct. This differs from <code>isid()</code>'s default
 validation, which rejects all of these missing values; <code>.missing = TRUE</code>
 permits them while still checking uniqueness by stored-value identity.

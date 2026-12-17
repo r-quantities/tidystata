@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,6 +23,7 @@
     <li><a class="dropdown-item" href="articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -38,7 +39,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>tidystata</h1>
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/README.zh.md" class="external-link"><code>README.zh.md</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/README.zh.md" class="external-link"><code>README.zh.md</code></a></small>
     </div>
 
 <div id="tidystata" class="section level1">
@@ -87,15 +88,16 @@
 <h3 id="codebook描述每个变量">codebook()：描述每个变量<a class="anchor" aria-label="anchor" href="#codebook%E6%8F%8F%E8%BF%B0%E6%AF%8F%E4%B8%AA%E5%8F%98%E9%87%8F"></a></h3>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/codebook.html">codebook</a></span><span class="op">(</span><span class="va">lifeexp</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 6 x 5</span></span>
-<span><span class="co">#&gt;   variable  label                    type             n unique</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;                    &lt;chr&gt;        &lt;int&gt;  &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1 region    Region                   double+label    68      3</span></span>
-<span><span class="co">#&gt; 2 country   Country                  character       68     68</span></span>
-<span><span class="co">#&gt; 3 popgrowth Avg. annual % growth     double          68     32</span></span>
-<span><span class="co">#&gt; 4 lexp      Life expectancy at birth double          68     20</span></span>
-<span><span class="co">#&gt; 5 gnppc     GNP per capita           double          67     64</span></span>
-<span><span class="co">#&gt; 6 safewater Safe water               double          54     32</span></span></code></pre></div>
+<span><span class="co">#&gt; # A tibble: 6 x 7</span></span>
+<span><span class="co">#&gt;   variable  label                    type             n miss_n miss_pct unique</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;                    &lt;chr&gt;        &lt;int&gt;  &lt;int&gt;    &lt;dbl&gt;  &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1 region    Region                   double+label    68      0     0         3</span></span>
+<span><span class="co">#&gt; 2 country   Country                  character       68      0     0        68</span></span>
+<span><span class="co">#&gt; 3 popgrowth Avg. annual % growth     double          68      0     0        32</span></span>
+<span><span class="co">#&gt; 4 lexp      Life expectancy at birth double          68      0     0        20</span></span>
+<span><span class="co">#&gt; 5 gnppc     GNP per capita           double          67      1     1.47     64</span></span>
+<span><span class="co">#&gt; 6 safewater Safe water               double          54     14    20.6      32</span></span></code></pre></div>
+<p><code><a href="reference/codebook.html">codebook()</a></code> 默认显示缺失值数量和百分比。使用 <code>profile_data(lifeexp)</code> 按变量类型汇总。</p>
 </div>
 <div class="section level3">
 <h3 id="summ汇总统计">summ()：汇总统计<a class="anchor" aria-label="anchor" href="#summ%E6%B1%87%E6%80%BB%E7%BB%9F%E8%AE%A1"></a></h3>
@@ -150,7 +152,8 @@
 <span><span class="co">#&gt;   &lt;lgl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;     &lt;dbl&gt;</span></span>
 <span><span class="co">#&gt; 1 FALSE    21    30.9  30.9  30.9      30.9</span></span>
 <span><span class="co">#&gt; 2 TRUE     47    69.1 100    69.1     100</span></span></code></pre></div>
-<p><code><a href="reference/tab.html">tab2()</a></code> 将联合频数排列成交叉表，地区为行，预期寿命类别为列。</p>
+<p><code><a href="reference/tab.html">tab2()</a></code> 将联合频数排列成交叉表，地区为行，预期寿命类别为列。 使用 <code>fre2(lifeexp_tab, region, lexp_70, .pct = "row")</code> 查看行百分比。 用 <code>.drop = FALSE</code> 保留未出现的类别，用 <code>.fisher = TRUE</code> 对二乘二列联表进行精确检验。 对于多选题，<code>mrtab(d, q1:q5)</code> 分别计算占受访者和占全部选择次数的百分比。 默认只统计至少选择一项的受访者。若要计入已作答但未选择任何选项的人，请设置 <code>.include = TRUE</code>。</p>
+<p><code><a href="reference/tab.html">tab()</a></code> 和 <code><a href="reference/tab.html">tab2()</a></code> 默认保留缺失回答，对应 Stata 的 <code>tabulate, missing</code>。设置 <code>.missing = FALSE</code> 仅统计完整观测。频数权重必须是整数，权重为零的观测不参与计算。 <code><a href="reference/summ.html">summ()</a></code> 返回未经缩放的中位绝对偏差，与 <code>egen mad()</code> 一致。</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/tab.html">tab2</a></span><span class="op">(</span><span class="va">lifeexp_tab</span>, <span class="va">region</span><span class="op">:</span><span class="va">lexp_70</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 3 x 3</span></span>

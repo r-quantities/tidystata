@@ -80,11 +80,13 @@ trailing percent signs (`"50%"` gives 50) and surrounding spaces,
 including non-breaking spaces, are accepted. Use `ignore` to remove
 other characters first: `ignore = "kg"` lets `"10 kg"` become 10.
 
-Invalid text becomes `NA` with a warning, like Stata's `force` option.
+Invalid text and numeric overflow become `NA` with a warning, as with
+Stata's `force` option for unreadable values. Warnings shorten long
+values.
 [`readr::problems()`](https://readr.tidyverse.org/reference/problems.html)
-gives its positions and original values. Empty strings, `"NA"` and `"."`
-become missing without a warning; `"NaN"` becomes `NaN`. Date strings
-are invalid; parse them with
+gives the positions and full original values. Empty strings, `"NA"` and
+`"."` become missing without a warning. `"NaN"` becomes `NaN`. Date
+strings are invalid; parse them with
 [`as.Date()`](https://rdrr.io/r/base/as.Date.html) or
 `lubridate::ymd()`.
 

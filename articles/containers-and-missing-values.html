@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul>
 </li>
@@ -66,7 +67,7 @@
       <h1>Containers, grouping and missing values</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/vignettes/containers-and-missing-values.Rmd" class="external-link"><code>vignettes/containers-and-missing-values.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/vignettes/containers-and-missing-values.Rmd" class="external-link"><code>vignettes/containers-and-missing-values.Rmd</code></a></small>
       <div class="d-none name"><code>containers-and-missing-values.Rmd</code></div>
     </div>
 
@@ -215,8 +216,8 @@ denominators.</p>
 <h2 id="handle-empty-and-all-missing-measurements">Handle empty and all-missing measurements<a class="anchor" aria-label="anchor" href="#handle-empty-and-all-missing-measurements"></a>
 </h2>
 <p>An empty input and an all-missing measurement have no observed
-values. They retain <code>n = 0</code> and undefined statistics,
-including <code>sum = NA</code>:</p>
+values. They retain <code>n = 0</code>, <code>sum = 0</code> and an
+undefined mean.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">survey</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html" class="external-link">slice_head</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -224,10 +225,9 @@ including <code>sum = NA</code>:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 4</span></span></span>
 <span><span class="co">#&gt;   type      n   sum  mean</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> dbl       0    <span style="color: #BB0000;">NA</span>    <span style="color: #BB0000;">NA</span></span></span></code></pre></div>
-<p>Entirely missing summary columns emit a warning. A row sum follows a
-different convention: adding no observed items gives zero. A row mean
-stays missing.</p>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> dbl       0     0    <span style="color: #BB0000;">NA</span></span></span></code></pre></div>
+<p>Entirely missing summary columns emit a warning. Row sums also give
+zero when no items are observed. A row mean stays missing.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>item1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA_real_</span>, <span class="fl">4</span><span class="op">)</span>, item2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA_real_</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
@@ -270,12 +270,19 @@ unanswered question:</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> <span style="color: #BB0000;">NA</span>                1      25   100    <span style="color: #BB0000;">NA</span>        <span style="color: #BB0000;">NA</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> Missing Total     2      50    <span style="color: #BB0000;">NA</span>    <span style="color: #BB0000;">NA</span>        <span style="color: #BB0000;">NA</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">7</span> Total             4     100    <span style="color: #BB0000;">NA</span>    <span style="color: #BB0000;">NA</span>        <span style="color: #BB0000;">NA</span></span></span></code></pre></div>
-<p>Tabulations recognise ordinary, tagged and SPSS user-missing values
-as missing. Numeric summaries exclude them from calculations.
-<code><a href="../reference/type_conversion.html">decode()</a></code> reads value labels, but does not itself turn every
-labelled refusal into ordinary <code>NA</code>. For calculations outside
-haven-aware functions, explicitly normalise special missing values with
-<code><a href="https://haven.tidyverse.org/reference/zap_missing.html" class="external-link">haven::zap_missing()</a></code>.</p>
+<p>Tables include empty strings, ordinary, tagged and SPSS missing
+values as missing categories. Distinct Stata tags form separate
+categories. Use <code>.missing = FALSE</code> to exclude missing
+responses. When including missing categories in a Stata comparison,
+convert R’s <code>NaN</code> values to ordinary <code>NA_real_</code>
+first. Stata data files store both as ordinary missing, and counting
+them separately can change an association test. For a numeric vector
+<code>x</code>, <code>x[is.nan(x)] &lt;- NA_real_</code> keeps Stata’s
+tagged missing values separate. Numeric summaries exclude them from
+calculations. <code><a href="../reference/type_conversion.html">decode()</a></code> reads value labels, but does not
+itself turn every labelled refusal into ordinary <code>NA</code>. For
+calculations outside haven-aware functions, explicitly normalise special
+missing values with <code><a href="https://haven.tidyverse.org/reference/zap_missing.html" class="external-link">haven::zap_missing()</a></code>.</p>
 <p><code><a href="../reference/misstable.html">misstable()</a></code> also accepts matrix and nested data-frame
 columns. Ordinary list columns count scalar <code>NA</code> elements as
 missing and <code>NULL</code> as observed. Structured columns use vctrs

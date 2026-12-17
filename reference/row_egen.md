@@ -20,11 +20,11 @@ directly or select columns inside
 - `row_sd()`: Calculate the sample standard deviation within each row.
 
 - `row_unique()`: Count distinct values within each row, counting
-  missing values as one category.
+  missing values and distinguishing Stata tags.
 
 - `row_nvals()`: Count distinct non-missing values within each row by
-  default; use `.missing = TRUE` to count missing values as one
-  category.
+  default; use `.missing = TRUE` to count missing values and distinguish
+  tags.
 
 - `row_miss()`: Count missing values within each row.
 
@@ -175,7 +175,7 @@ arithmetic requires units \>= 1.0.0.
 count distinct values without dropping their identities through numeric
 conversion. This includes compatible factors, labelled vectors,
 calendar/measured vectors, `integer64`, list columns, and complex
-vectors. Missing values count as one category in `row_unique()` and are
+vectors. Distinct Stata tags count separately in `row_unique()` and are
 omitted by `row_nvals()` unless `.missing = TRUE`. List elements are
 compared as whole values rather than flattened. For extrema and distinct
 counts, common-type conversion must preserve each original value's
@@ -183,9 +183,10 @@ missingness. Conflicting SPSS missing-value definitions that would turn
 an observed value into a missing value produce an error; harmonize those
 definitions explicitly before combining the columns.
 
-`row_miss()` and `row_non_miss()` use each original column's
-[`is.na()`](https://rdrr.io/r/base/NA.html) result. Scalar missing list
-elements are missing; `NULL` and empty list elements are observed.
+`row_miss()` and `row_non_miss()` count empty strings and use each
+column's [`is.na()`](https://rdrr.io/r/base/NA.html) result. Scalar
+missing list elements are missing; `NULL` and empty list elements are
+observed.
 
 ## See also
 

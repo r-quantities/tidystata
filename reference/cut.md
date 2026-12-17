@@ -25,7 +25,7 @@ xtile(x, n = 4, labels = NULL, method = c("quantile", "rank"), wt = NULL)
 
 cut_length(x, n = 4, labels = NULL)
 
-cut_breaks(x, breaks = NULL, labels = NULL, right = FALSE)
+cut_breaks(x, breaks = NULL, labels = TRUE, right = FALSE)
 ```
 
 ## Arguments
@@ -43,10 +43,12 @@ cut_breaks(x, breaks = NULL, labels = NULL, right = FALSE)
 
 - labels:
 
-  `NULL` (default) creates labels; `FALSE` returns integer codes. Supply
-  a character vector for custom labels, one per effective group. For
-  `cut_quantile()`, grouped data masks default to integer codes, and
-  `TRUE` explicitly requests labels.
+  With explicit boundaries and `right = FALSE`, `NULL` returns lower
+  boundaries, `FALSE` returns zero-based integer codes (`icodes`), and
+  `TRUE` (the default for `cut_breaks()`) returns ordered interval
+  labels. Other modes use one-based codes with `FALSE` and interval
+  labels by default, except for grouped quantiles. A character vector
+  supplies labels for the effective groups.
 
 - method:
 
@@ -60,35 +62,26 @@ cut_breaks(x, breaks = NULL, labels = NULL, right = FALSE)
   Optional finite, non-negative weights for `cut_quantile()`, one per
   element of `x` or a scalar recycled to its length, like Stata's
   `xtile ... [aweight = w]`. Cutpoints follow Stata's weighted
-  percentile rule. Zero-weight rows do not enter cutpoint estimation but
-  still receive codes; elements with a missing weight get a missing
-  code. Not available with `method = "rank"`.
+  percentile rule. Zero or missing weights give missing codes. Weights
+  are unavailable with `method = "rank"`.
 
 - breaks:
 
-  Numeric cutpoints for `cut_breaks()`. The observed minimum and maximum
-  are added when values lie beyond the breaks. `NULL` uses the observed
-  median as an interior cutpoint. A single number supplies one interior
-  cutpoint, rather than the number of intervals.
+  For `cut_breaks()`, two or more increasing boundaries define the
+  covered range. A single number is an interior cutpoint. `NULL` uses
+  the median as an interior cutpoint.
 
 - right:
 
-  For `cut_breaks()`, if `FALSE` (default), intervals are closed on the
-  left (`a <= x < b`), as in Stata's `egen cut()`; the last interval
-  also includes its upper end. If `TRUE`, they are closed on the right
-  (`a < x <= b`), and the first interval also includes its lower end, as
-  in [`base::cut()`](https://rdrr.io/r/base/cut.html) with
-  `include.lowest = TRUE`.
+  The default `FALSE` with explicit boundaries uses `a <= x < b`, as in
+  Stata's `egen cut(), at()`. The `TRUE` extension uses right-closed
+  intervals spanning the data, including the minimum.
 
 ## Value
 
-An ordered factor, or integer interval codes when `labels = FALSE` or
-when `cut_quantile()` runs in a grouped data mask with default labels.
-Results have the length and order of `x`; missing inputs and missing
-weights give missing codes. All-missing inputs are rejected. Empty
-inputs are rejected by `cut_quantile()` and `cut_length()`;
-`cut_breaks(numeric(), breaks = 50)` returns an empty ordered factor, or
-an empty integer vector with `labels = FALSE`.
+Numeric lower endpoints for explicit left-closed boundaries, integer
+codes when requested or in grouped quantile mode, and an ordered factor
+for labelled results. Missing positions are preserved.
 
 ## Details
 
@@ -119,20 +112,19 @@ Inside grouped
 each group has its own cutpoints and labels. Because those labels cannot
 be combined, `cut_quantile()` defaults to integer codes, like Stata's
 `xtile, by()`; `labels = TRUE` requests labels explicitly.
-`cut_length()` and `cut_breaks()` retain factor output in grouped data
-masks. For these functions, supply character labels or use `FALSE` for
-integer codes.
+`cut_length()` and the single-cutpoint convenience in `cut_breaks()`
+produce ordered factors by default.
 
 **Limits and interval endpoints**
 
-`cut_quantile()` rejects empty and all-missing inputs; constants are
-allowed only in rank mode. `cut_length()` and `cut_breaks()` reject
-constants and all-missing inputs. Equal-width intervals also require
-finite values.
-
-`cut_breaks()` extends end intervals to the observed range. Stata's
-`egen cut(), at()` instead leaves values outside the breaks, including
-values at the last break, missing.
+Quantile mode accepts 2 through the input length plus one groups. When
+weighted, the limit counts rows with positive weights. As in Stata,
+missing measurements can count toward the limit but receive no group
+code and do not enter the cutpoint calculation. A constant occupies
+group 1. Empty and all-missing quantile inputs are rejected. Equal-width
+intervals require finite, varying values. With explicit left-closed
+boundaries, values below the first boundary or at or above the final
+boundary receive missing results.
 
 ## See also
 
@@ -160,11 +152,13 @@ cut_length(1:20)
 #> [19] [15.2,20]   [15.2,20]  
 #> Levels: [1,5.75) < [5.75,10.5) < [10.5,15.2) < [15.2,20]
 
-cut_breaks(1:20, breaks = c(5, 15))
-#>  [1] [1,5)   [1,5)   [1,5)   [1,5)   [5,15)  [5,15)  [5,15)  [5,15)  [5,15) 
-#> [10] [5,15)  [5,15)  [5,15)  [5,15)  [5,15)  [15,20] [15,20] [15,20] [15,20]
-#> [19] [15,20] [15,20]
-#> Levels: [1,5) < [5,15) < [15,20]
+cut_breaks(1:20, breaks = c(5, 10, 15))
+#>  [1] <NA>    <NA>    <NA>    <NA>    [5,10)  [5,10)  [5,10)  [5,10)  [5,10) 
+#> [10] [10,15) [10,15) [10,15) [10,15) [10,15) <NA>    <NA>    <NA>    <NA>   
+#> [19] <NA>    <NA>   
+#> Levels: [5,10) < [10,15)
+cut_breaks(1:20, breaks = c(5, 10, 15), labels = FALSE)
+#>  [1] NA NA NA NA  0  0  0  0  0  1  1  1  1  1 NA NA NA NA NA NA
 
 cut_breaks(1:20, breaks = 10)
 #>  [1] [1,10)  [1,10)  [1,10)  [1,10)  [1,10)  [1,10)  [1,10)  [1,10)  [1,10) 

@@ -154,7 +154,7 @@ findit(tab, gen)
 findit(tab, sex, region)
 #> # Two-way cross-tabulation [tidystata]
 #> Stata: tabulate sex region
-#> R:     tab2(data, sex, region)
+#> R:     tab2(data, sex, region, .missing = FALSE)
 #> # Note: fre2(data, x1, x2) adds row and column totals. tidystata retains missing categories by default; Stata tabulate excludes them unless missing is specified. Use .missing = FALSE to match Stata. tab2() and fre2() need explicit .by for grouped tables; inherited grouping columns otherwise remain ordinary variables. fre2() displays row value labels, while column headers retain category codes.
 #> 
 #> # 9 more relevant examples. To see them all: findit(tab, sex, region) |> print(n = Inf)

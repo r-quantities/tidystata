@@ -29,7 +29,7 @@ correlations, counts and p-values. Pairwise samples are optional.
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,6 +45,7 @@ correlations, counts and p-values. Pairwise samples are optional.
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -60,7 +61,7 @@ correlations, counts and p-values. Pairwise samples are optional.
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Calculate Pearson and Spearman correlations</h1>
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/R/corr.R" class="external-link"><code>R/corr.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/R/corr.R" class="external-link"><code>R/corr.R</code></a></small>
       <div class="d-none name"><code>corr.Rd</code></div>
     </div>
 
@@ -148,7 +149,7 @@ weights are invalid. Spearman correlations do not support weights.</p></dd>
 <dt id="arg--wt-type">.wt_type<a class="anchor" aria-label="anchor" href="#arg--wt-type"></a></dt>
 <dd><p>For <code>corr()</code> and Pearson <code>pwcorr()</code>, <code>"frequency"</code> (default)
 reports summed weights as <code>n</code>; <code>"analytic"</code> reports the number of observed
-rows. Both give the same weighted correlation. In <code>pwcorr()</code>, the choice
+rows. Both use the same weighted correlation formula. In <code>pwcorr()</code>, the choice
 also affects p-values. See Details for zero-weight handling.</p></dd>
 
 
@@ -185,8 +186,9 @@ also return <code>p</code> (two-sided p-value); <code>corr()</code> omits it.</p
 <code>variable</code>, and one correlation column per variable. The diagonal is 1 and
 the upper triangle is <code>NA</code>; <code>n</code> and <code>p</code> are omitted.</p></li>
 </ul><p>Variables and pairs follow selection order within each group. Undefined
-correlations and p-values are <code>NA</code>. With <code>n &lt; 3</code>, <code>p</code> is <code>NA</code> even
-when the correlation is defined; frequency-weighted <code>n</code> is the summed weight.
+Pearson correlations are <code>NA</code>. At two observations, Pearson's p-value is
+1 for a defined correlation and Spearman uses its normal approximation.
+A warning flags these two-observation tests.
 Empty grouped inputs return zero rows. The input is not modified.</p>
     </div>
     <div class="section level2">
@@ -206,24 +208,32 @@ matches <code>corr()</code> correlations and counts, and adds p-values. <code>sp
 matches <code>pwcorr(.method = "spearman", .listwise = TRUE)</code>;
 <code>spearman(.pairwise = TRUE)</code> matches <code>pwcorr(.method = "spearman")</code>.</p>
 <p><strong>Weights</strong></p>
-<p>Weights must be finite and nonnegative. Fractional frequency weights are
-accepted, extending Stata's integer-only convention. Zero-weight rows never
-contribute to correlations. For pairwise Pearson samples, analytic <code>n</code> counts
-complete zero-weight rows; common samples exclude them from both the sample
-and <code>n</code>. This difference also affects p-values.</p>
+<p>Weights must be finite and nonnegative. Frequency weights must be whole
+numbers. Zero and missing weights exclude rows from both the correlation
+and its count. Analytic weights are divided by their sample mean before
+centering. Large common offsets can make the result sensitive to rounding.</p>
 <p><strong>Inference</strong></p>
 <p>Pearson p-values use <code>t = r * sqrt((n - 2) / (1 - r^2))</code> with <code>n - 2</code>
 degrees of freedom, matching <code><a href="https://rdrr.io/r/stats/cor.test.html" class="external-link">stats::cor.test()</a></code> for unweighted data.</p>
 <p>Spearman ranks are calculated within each pair's sample, with average ranks
 for ties. P-values test independence using the Stata 18-and-later method:
 a beta distribution fitted to the first four exact permutation moments.
-For <code>n = 3</code>, or when no valid fit exists, the normal approximation uses
+For <code>n = 2</code> or <code>3</code>, or when no valid fit exists, the normal approximation uses
 <code>sqrt(n - 1) * r</code>. Earlier Stata versions and <code><a href="https://rdrr.io/r/stats/cor.test.html" class="external-link">stats::cor.test()</a></code> use other
-approximations and can give different p-values. Constant variables produce
-<code>NA</code>; Stata's <code>spearman</code> instead reports a correlation of 1.</p>
+approximations and can give different p-values. StataNow 19.5 returns
+rho = 1 for a constant variable and p = 1 when both fitted beta tails
+are undefined. A warning flags these conventions. A constant has no rank
+variation, and sparse binary data can require a permutation test.</p>
 <p>Bonferroni and Sidak adjustments are <code>min(1, k * p)</code> and
 <code>min(1, 1 - (1 - p)^k)</code>, where <code>k</code> counts distinct pairs within each group,
 including pairs with <code>NA</code> p-values. Tests are not combined across groups.</p>
+<p><strong>Parallel processing</strong></p>
+<p>Large listwise Pearson calculations can use OpenMP when available.
+The default uses one thread. Set <code>options(tidystata.threads = 2L)</code> to
+request two threads. Whole numbers from one through six are accepted.
+Invalid settings fall back to one thread. The first eligible call with an
+invalid setting warns once per session. With <code>options(warn = 2)</code>, that
+warning stops the call. Subsequent invalid settings use one thread silently.</p>
 <p><strong>Output names and Stata options</strong></p>
 <p>Grouping keys must not conflict with output column names. Wide output also
 reserves <code>variable</code> and the selected variable names.</p>

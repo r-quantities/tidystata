@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul>
 </li>
@@ -66,7 +67,7 @@
       <h1>R 函数索引</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/pkgdown/build-stata-reference.R" class="external-link"><code>pkgdown/build-stata-reference.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/pkgdown/build-stata-reference.R" class="external-link"><code>pkgdown/build-stata-reference.R</code></a></small>
       <div class="d-none name"><code>stata-zh-r-index.Rmd</code></div>
     </div>
 
@@ -3008,6 +3009,10 @@ excel, describe</code>
 <code>as_survey_design()</code> — 声明抽样设计
 </li>
 <li>
+<code>interact()</code> — 组合调查类别以估计联合比例 Stata: <code>svy:
+tabulate</code>
+</li>
+<li>
 <code>survey_mean()</code> — 考虑抽样设计的加权均值
 </li>
 <li>
@@ -4180,6 +4185,9 @@ concat()</code>
 <code><a href="../reference/misstable.html">misstable()</a></code> — 每个变量的缺失值，或缺失值模式
 </li>
 <li>
+<code><a href="../reference/mrtab.html">mrtab()</a></code> — 按受访者和选择次数分别统计多选题结果
+</li>
+<li>
 <code><a href="../reference/na_conversion.html">mvdecode()</a></code> — 把指定代码改为缺失值
 </li>
 <li>
@@ -4216,6 +4224,9 @@ dplyr::percent_rank() Stata: <code>egen pc()</code>
 <li>
 <code><a href="../reference/special-print.html">print_interval()</a></code> —
 单次打印近似等间隔行，不插入分隔行；不可见地返回完整输入，不改变已有预览偏好
+</li>
+<li>
+<code><a href="../reference/profile_data.html">profile_data()</a></code> — 按变量类型汇总并报告非缺失和缺失个数
 </li>
 <li>
 <code><a href="../reference/corr.html">pwcorr()</a></code> — 默认使用成对完整样本计算 Pearson 或 Spearman

@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul>
 </li>
@@ -66,7 +67,7 @@
       <h1>R function index</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/pkgdown/build-stata-reference.R" class="external-link"><code>pkgdown/build-stata-reference.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/pkgdown/build-stata-reference.R" class="external-link"><code>pkgdown/build-stata-reference.R</code></a></small>
       <div class="d-none name"><code>stata-r-index.Rmd</code></div>
     </div>
 
@@ -3095,6 +3096,10 @@ delimited</code>
 <code>as_survey_design()</code> — Declare a survey design
 </li>
 <li>
+<code>interact()</code> — Combine survey categories for joint
+proportions Stata: <code>svy: tabulate</code>
+</li>
+<li>
 <code>survey_mean()</code> — Survey-weighted mean
 </li>
 <li>
@@ -4302,6 +4307,10 @@ invisibly; .missing allows missing keys and empty strings
 patterns
 </li>
 <li>
+<code><a href="../reference/mrtab.html">mrtab()</a></code> — Tabulate multiple choices by respondent and by
+response
+</li>
+<li>
 <code><a href="../reference/na_conversion.html">mvdecode()</a></code> — Turn given codes into missing values
 </li>
 <li>
@@ -4342,6 +4351,10 @@ changing preview preferences
 <code><a href="../reference/special-print.html">print_interval()</a></code> — Print approximately evenly spaced rows
 once without separator rows; return the complete input invisibly without
 changing preview preferences
+</li>
+<li>
+<code><a href="../reference/profile_data.html">profile_data()</a></code> — Summarize each variable by type with
+observed and missing counts
 </li>
 <li>
 <code><a href="../reference/corr.html">pwcorr()</a></code> — Pearson or Spearman correlations with pairwise

@@ -139,7 +139,7 @@ R `survey`
 [Stata 参考](https://www.stata.com/manuals/svy.pdf) · [R
 参考](https://cran.r-project.org/web/packages/survey/survey.pdf)
 
-另有 21 个示例及替代实现
+另有 25 个示例及替代实现
 
 JKn重复方差调查均值
 
@@ -175,12 +175,12 @@ R `survey`
 
 ``` r
 
-survey::svymean(~y, subset(des, group == "1"))
+survey::svymean(~y, subset(design, group == "1"))
 ```
 
 [与 Stata
 有差异](https://socimh.github.io/tidystata/articles/coming-from-stata-zh.html#example-labels)
-固定流程；请明确调整示例列名。应对子总体提取调查设计的子集，保留抽样结构，不能筛选后重新建模设计。
+应对子总体提取调查设计的子集，保留抽样结构，不能筛选后重新建模设计。
 
 [Stata 参考](https://www.stata.com/manuals/svy.pdf) · [R
 参考](https://cran.r-project.org/web/packages/survey/survey.pdf)
@@ -484,10 +484,10 @@ R `survey`
 
 ``` r
 
-survey::svychisq(~group + yes, des, statistic = "F")
+survey::svychisq(~group + yes, design, statistic = "F")
 ```
 
-固定流程；请明确调整示例列名。Rao-Scott和Wald方法使用不同参考分布；须明确选择目标检验。
+Rao-Scott和Wald方法使用不同参考分布；须明确选择目标检验。
 
 [Stata 参考](https://www.stata.com/manuals/svy.pdf) · [R
 参考](https://cran.r-project.org/web/packages/survey/survey.pdf)
@@ -504,7 +504,7 @@ R `survey`
 
 ``` r
 
-survey::svychisq(~group + yes, des, statistic = "adjWald")
+survey::svychisq(~group + yes, design, statistic = "adjWald")
 ```
 
 须选择所示Stata Wald选项，而非pearson。survey的Wald提供未调整设计Wald
@@ -525,7 +525,7 @@ R `survey`
 
 ``` r
 
-survey::svychisq(~group + yes, des, statistic = "Wald")
+survey::svychisq(~group + yes, design, statistic = "Wald")
 ```
 
 须选择所示Stata Wald选项，而非pearson。survey的Wald提供未调整设计Wald
@@ -533,6 +533,98 @@ F检验；adjWald采用设计自由度的小样本修正。
 
 [Stata 参考](https://www.stata.com/manuals/svysvytabulatetwoway.pdf) ·
 [R 参考](https://cran.r-project.org/web/packages/survey/survey.pdf)
+
+调查交叉表的单元格比例、标准误和95%置信区间
+
+Stata
+
+``` stata
+svy: tabulate x y, cell se ci
+```
+
+R `srvyr`
+
+``` r
+
+design |> dplyr::group_by(srvyr::interact(x, y)) |> dplyr::summarise(p = srvyr::survey_prop(vartype = c("se", "ci"), proportion = TRUE, prop_method = "xlogit"), .groups = "drop")
+```
+
+[与 Stata
+有差异](https://socimh.github.io/tidystata/articles/coming-from-stata-zh.html#example-labels)
+用相同的完整估计样本建立 srvyr 抽样设计。比例范围为 0 到
+1。估计子总体时，在建立设计后筛选。
+
+[Stata 参考](https://www.stata.com/manuals/svysvytabulatetwoway.pdf) ·
+[R 参考](https://cran.r-project.org/package=srvyr)
+
+按列计算调查比例、标准误和95%置信区间
+
+Stata
+
+``` stata
+svy: tabulate x y, column se ci
+```
+
+R `srvyr`
+
+``` r
+
+design |> dplyr::group_by(y, x) |> dplyr::summarise(p = srvyr::survey_prop(vartype = c("se", "ci"), proportion = TRUE, prop_method = "xlogit"), .groups = "drop")
+```
+
+[与 Stata
+有差异](https://socimh.github.io/tidystata/articles/coming-from-stata-zh.html#example-labels)
+用相同的完整估计样本建立 srvyr 抽样设计。比例范围为 0 到
+1。估计子总体时，在建立设计后筛选。
+
+[Stata 参考](https://www.stata.com/manuals/svysvytabulatetwoway.pdf) ·
+[R 参考](https://cran.r-project.org/package=srvyr)
+
+按行计算调查比例、标准误和95%置信区间
+
+Stata
+
+``` stata
+svy: tabulate x y, row se ci
+```
+
+R `srvyr`
+
+``` r
+
+design |> dplyr::group_by(x, y) |> dplyr::summarise(p = srvyr::survey_prop(vartype = c("se", "ci"), proportion = TRUE, prop_method = "xlogit"), .groups = "drop")
+```
+
+[与 Stata
+有差异](https://socimh.github.io/tidystata/articles/coming-from-stata-zh.html#example-labels)
+用相同的完整估计样本建立 srvyr 抽样设计。比例范围为 0 到
+1。估计子总体时，在建立设计后筛选。
+
+[Stata 参考](https://www.stata.com/manuals/svysvytabulatetwoway.pdf) ·
+[R 参考](https://cran.r-project.org/package=srvyr)
+
+调查单变量比例、标准误和95%置信区间
+
+Stata
+
+``` stata
+svy: tabulate x, se ci
+```
+
+R `srvyr`
+
+``` r
+
+design |> dplyr::group_by(x) |> dplyr::summarise(p = srvyr::survey_prop(vartype = c("se", "ci"), proportion = TRUE, prop_method = "xlogit"), .groups = "drop")
+```
+
+[与 Stata
+有差异](https://socimh.github.io/tidystata/articles/coming-from-stata-zh.html#example-labels)
+用相同的完整估计样本建立 srvyr 抽样设计。比例范围为 0 到
+1。估计子总体时，在建立设计后筛选。
+
+[Stata 参考](https://www.stata.com/manuals/svysvytabulateoneway.pdf) ·
+[R 参考](https://cran.r-project.org/package=srvyr)
 
 调查加权总体总量
 

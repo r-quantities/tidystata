@@ -6,7 +6,7 @@ variable labels of a dataset or selected columns.
 ## Usage
 
 ``` r
-codebook(.data, ...)
+codebook(.data, ..., .detail = TRUE)
 ```
 
 ## Arguments
@@ -25,16 +25,21 @@ codebook(.data, ...)
   Existing columns, selection helpers, and named expressions can be
   mixed. Omit to include all columns.
 
+- .detail:
+
+  Include `miss_n` and `miss_pct` (0–100) before `unique`. Defaults to
+  `TRUE`. The percentage is missing for zero rows.
+
 ## Value
 
 An ungrouped table with one row per selected variable, in selection
-order, and columns `variable`, `type`, `n` (observed values), and
-`unique` (distinct observed values). A `label` column is included when
-labels are available. Empty or entirely missing columns have zero
-counts; selecting no columns returns zero rows with `variable`, `type`,
-`n`, and `unique` columns. The input's data.frame, tibble, or data.table
-container and supported preview settings are preserved; other subclasses
-are not reconstructed.
+order, with `variable`, `type`, `n` (observed values), `miss_n`,
+`miss_pct`, and `unique` (distinct observed values). A `label` column is
+included when labels are available. Empty or entirely missing columns
+have zero counts; selecting no columns returns zero rows with the same
+schema. The input's data.frame, tibble, or data.table container and
+supported preview settings are preserved; other subclasses are not
+reconstructed.
 
 ## Details
 
@@ -43,8 +48,8 @@ are not reconstructed.
 - Counts ignore existing groups. Data are ungrouped before selection, so
   grouping columns can be omitted. The input data remain unchanged.
 
-- Missing values, including `NaN`, tagged missing values, and SPSS
-  user-missing values, are excluded.
+- Missing values, including empty strings, `NaN`, tagged missing values,
+  and SPSS user-missing values, are excluded.
 
 - List columns count distinct elements without flattening; `NULL` and
   empty elements are included. Matrix and nested data-frame columns
@@ -67,6 +72,7 @@ Other inspection functions:
 [`browse()`](https://socimh.github.io/tidystata/reference/browse.md),
 [`misstable()`](https://socimh.github.io/tidystata/reference/misstable.md),
 [`names`](https://socimh.github.io/tidystata/reference/names.md),
+[`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md),
 [`var_type()`](https://socimh.github.io/tidystata/reference/var_type.md),
 [`variables()`](https://socimh.github.io/tidystata/reference/variables.md)
 
@@ -75,6 +81,17 @@ Other inspection functions:
 ``` r
 # All variables
 codebook(lifeexp)
+#> # A tibble: 6 × 7
+#>   variable  label                    type             n miss_n miss_pct unique
+#>   <chr>     <chr>                    <chr>        <int>  <int>    <dbl>  <int>
+#> 1 region    Region                   double+label    68      0     0         3
+#> 2 country   Country                  character       68      0     0        68
+#> 3 popgrowth Avg. annual % growth     double          68      0     0        32
+#> 4 lexp      Life expectancy at birth double          68      0     0        20
+#> 5 gnppc     GNP per capita           double          67      1     1.47     64
+#> 6 safewater Safe water               double          54     14    20.6      32
+
+codebook(lifeexp, .detail = FALSE)
 #> # A tibble: 6 × 5
 #>   variable  label                    type             n unique
 #>   <chr>     <chr>                    <chr>        <int>  <int>
@@ -87,46 +104,46 @@ codebook(lifeexp)
 
 # Selected variables
 codebook(lifeexp, 1:4)
-#> # A tibble: 4 × 5
-#>   variable  label                    type             n unique
-#>   <chr>     <chr>                    <chr>        <int>  <int>
-#> 1 region    Region                   double+label    68      3
-#> 2 country   Country                  character       68     68
-#> 3 popgrowth Avg. annual % growth     double          68     32
-#> 4 lexp      Life expectancy at birth double          68     20
+#> # A tibble: 4 × 7
+#>   variable  label                    type             n miss_n miss_pct unique
+#>   <chr>     <chr>                    <chr>        <int>  <int>    <dbl>  <int>
+#> 1 region    Region                   double+label    68      0        0      3
+#> 2 country   Country                  character       68      0        0     68
+#> 3 popgrowth Avg. annual % growth     double          68      0        0     32
+#> 4 lexp      Life expectancy at birth double          68      0        0     20
 
 codebook(lifeexp, where(is.numeric))
-#> # A tibble: 5 × 5
-#>   variable  label                    type             n unique
-#>   <chr>     <chr>                    <chr>        <int>  <int>
-#> 1 region    Region                   double+label    68      3
-#> 2 popgrowth Avg. annual % growth     double          68     32
-#> 3 lexp      Life expectancy at birth double          68     20
-#> 4 gnppc     GNP per capita           double          67     64
-#> 5 safewater Safe water               double          54     32
+#> # A tibble: 5 × 7
+#>   variable  label                    type             n miss_n miss_pct unique
+#>   <chr>     <chr>                    <chr>        <int>  <int>    <dbl>  <int>
+#> 1 region    Region                   double+label    68      0     0         3
+#> 2 popgrowth Avg. annual % growth     double          68      0     0        32
+#> 3 lexp      Life expectancy at birth double          68      0     0        20
+#> 4 gnppc     GNP per capita           double          67      1     1.47     64
+#> 5 safewater Safe water               double          54     14    20.6      32
 
 # Inspect an existing column alongside a computed column
 codebook(lifeexp, country, gnppc_thousands = gnppc / 1000)
-#> # A tibble: 2 × 5
-#>   variable        label          type          n unique
-#>   <chr>           <chr>          <chr>     <int>  <int>
-#> 1 country         Country        character    68     68
-#> 2 gnppc_thousands GNP per capita double       67     64
+#> # A tibble: 2 × 7
+#>   variable        label          type          n miss_n miss_pct unique
+#>   <chr>           <chr>          <chr>     <int>  <int>    <dbl>  <int>
+#> 1 country         Country        character    68      0     0        68
+#> 2 gnppc_thousands GNP per capita double       67      1     1.47     64
 
 starwars <- dplyr::starwars
 codebook(starwars, films:starships)
-#> # A tibble: 3 × 4
-#>   variable  type      n unique
-#>   <chr>     <chr> <int>  <int>
-#> 1 films     list     87     24
-#> 2 vehicles  list     87     11
-#> 3 starships list     87     16
+#> # A tibble: 3 × 6
+#>   variable  type      n miss_n miss_pct unique
+#>   <chr>     <chr> <int>  <int>    <dbl>  <int>
+#> 1 films     list     87      0        0     24
+#> 2 vehicles  list     87      0        0     11
+#> 3 starships list     87      0        0     16
 
 codebook(starwars, ends_with("color"))
-#> # A tibble: 3 × 4
-#>   variable   type          n unique
-#>   <chr>      <chr>     <int>  <int>
-#> 1 hair_color character    82     11
-#> 2 skin_color character    87     31
-#> 3 eye_color  character    87     15
+#> # A tibble: 3 × 6
+#>   variable   type          n miss_n miss_pct unique
+#>   <chr>      <chr>     <int>  <int>    <dbl>  <int>
+#> 1 hair_color character    82      5     5.75     11
+#> 2 skin_color character    87      0     0        31
+#> 3 eye_color  character    87      0     0        15
 ```

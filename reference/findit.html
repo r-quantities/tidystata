@@ -19,7 +19,7 @@ findit_clip(): Look up Stata text copied to the clipboard.
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,7 @@ findit_clip(): Look up Stata text copied to the clipboard.
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -50,7 +51,7 @@ findit_clip(): Look up Stata text copied to the clipboard.
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Find R equivalents of Stata commands</h1>
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/R/findit.R" class="external-link"><code>R/findit.R</code></a>, <a href="https://github.com/socimh/tidystata/blob/v0.4.3/R/findit-tools.R" class="external-link"><code>R/findit-tools.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/R/findit.R" class="external-link"><code>R/findit.R</code></a>, <a href="https://github.com/socimh/tidystata/blob/master/R/findit-tools.R" class="external-link"><code>R/findit-tools.R</code></a></small>
       <div class="d-none name"><code>findit.Rd</code></div>
     </div>
 
@@ -189,7 +190,7 @@ articles for guidance.</p>
 <span class="r-in"><span><span class="fu">findit</span><span class="op">(</span><span class="va">tab</span>, <span class="va">sex</span>, <span class="va">region</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;"># Two-way cross-tabulation</span><span style="color: #555555;"> [tidystata]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #0000BB; font-weight: bold;">Stata: </span><span style="color: #0000BB;">tabulate sex region</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00; font-weight: bold;">R:     </span><span style="color: #00BB00;">tab2(data, sex, region)</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BB00; font-weight: bold;">R:     </span><span style="color: #00BB00;">tab2(data, sex, region, .missing = FALSE)</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Note: fre2(data, x1, x2) adds row and column totals. tidystata retains missing categories by default; Stata tabulate excludes them unless missing is specified. Use .missing = FALSE to match Stata. tab2() and fre2() need explicit .by for grouped tables; inherited grouping columns otherwise remain ordinary variables. fre2() displays row value labels, while column headers retain category codes.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # 9 more relevant examples. To see them all: findit(tab, sex, region) |&gt; print(n = Inf)</span>

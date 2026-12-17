@@ -40,15 +40,15 @@ survey <- tribble(
 )
 
 survey |> codebook()
-#> # A tibble: 6 × 4
-#>   variable    type          n unique
-#>   <chr>       <chr>     <int>  <int>
-#> 1 id          double       12     12
-#> 2 centre      character    12      2
-#> 3 satisfied   character    10      2
-#> 4 income_text character    11     11
-#> 5 score1      double       10      8
-#> 6 score2      double        9      7
+#> # A tibble: 6 × 6
+#>   variable    type          n miss_n miss_pct unique
+#>   <chr>       <chr>     <int>  <int>    <dbl>  <int>
+#> 1 id          double       12      0      0       12
+#> 2 centre      character    12      0      0        2
+#> 3 satisfied   character    10      2     16.7      2
+#> 4 income_text character    10      2     16.7     10
+#> 5 score1      double       10      2     16.7      8
+#> 6 score2      double        9      3     25        7
 ```
 
 There are six participants per centre. The codebook shows which columns

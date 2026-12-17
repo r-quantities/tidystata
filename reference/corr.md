@@ -96,8 +96,9 @@ spearman(
 
   For `corr()` and Pearson `pwcorr()`, `"frequency"` (default) reports
   summed weights as `n`; `"analytic"` reports the number of observed
-  rows. Both give the same weighted correlation. In `pwcorr()`, the
-  choice also affects p-values. See Details for zero-weight handling.
+  rows. Both use the same weighted correlation formula. In `pwcorr()`,
+  the choice also affects p-values. See Details for zero-weight
+  handling.
 
 - .method:
 
@@ -136,9 +137,10 @@ An ungrouped tibble with:
   diagonal is 1 and the upper triangle is `NA`; `n` and `p` are omitted.
 
 Variables and pairs follow selection order within each group. Undefined
-correlations and p-values are `NA`. With `n < 3`, `p` is `NA` even when
-the correlation is defined; frequency-weighted `n` is the summed weight.
-Empty grouped inputs return zero rows. The input is not modified.
+Pearson correlations are `NA`. At two observations, Pearson's p-value is
+1 for a defined correlation and Spearman uses its normal approximation.
+A warning flags these two-observation tests. Empty grouped inputs return
+zero rows. The input is not modified.
 
 ## Details
 
@@ -164,11 +166,11 @@ correlations and counts, and adds p-values. `spearman()` matches
 
 **Weights**
 
-Weights must be finite and nonnegative. Fractional frequency weights are
-accepted, extending Stata's integer-only convention. Zero-weight rows
-never contribute to correlations. For pairwise Pearson samples, analytic
-`n` counts complete zero-weight rows; common samples exclude them from
-both the sample and `n`. This difference also affects p-values.
+Weights must be finite and nonnegative. Frequency weights must be whole
+numbers. Zero and missing weights exclude rows from both the correlation
+and its count. Analytic weights are divided by their sample mean before
+centering. Large common offsets can make the result sensitive to
+rounding.
 
 **Inference**
 
@@ -180,16 +182,28 @@ unweighted data.
 Spearman ranks are calculated within each pair's sample, with average
 ranks for ties. P-values test independence using the Stata 18-and-later
 method: a beta distribution fitted to the first four exact permutation
-moments. For `n = 3`, or when no valid fit exists, the normal
+moments. For `n = 2` or `3`, or when no valid fit exists, the normal
 approximation uses `sqrt(n - 1) * r`. Earlier Stata versions and
 [`stats::cor.test()`](https://rdrr.io/r/stats/cor.test.html) use other
-approximations and can give different p-values. Constant variables
-produce `NA`; Stata's `spearman` instead reports a correlation of 1.
+approximations and can give different p-values. StataNow 19.5 returns
+rho = 1 for a constant variable and p = 1 when both fitted beta tails
+are undefined. A warning flags these conventions. A constant has no rank
+variation, and sparse binary data can require a permutation test.
 
 Bonferroni and Sidak adjustments are `min(1, k * p)` and
 `min(1, 1 - (1 - p)^k)`, where `k` counts distinct pairs within each
 group, including pairs with `NA` p-values. Tests are not combined across
 groups.
+
+**Parallel processing**
+
+Large listwise Pearson calculations can use OpenMP when available. The
+default uses one thread. Set `options(tidystata.threads = 2L)` to
+request two threads. Whole numbers from one through six are accepted.
+Invalid settings fall back to one thread. The first eligible call with
+an invalid setting warns once per session. With `options(warn = 2)`,
+that warning stops the call. Subsequent invalid settings use one thread
+silently.
 
 **Output names and Stata options**
 

@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul>
 </li>
@@ -66,7 +67,7 @@
       <h1>Complex survey analysis</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/pkgdown/build-stata-reference.R" class="external-link"><code>pkgdown/build-stata-reference.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/pkgdown/build-stata-reference.R" class="external-link"><code>pkgdown/build-stata-reference.R</code></a></small>
       <div class="d-none name"><code>stata-complex-survey-analysis.Rmd</code></div>
     </div>
 
@@ -334,7 +335,7 @@ reference</a>
 </p>
 </div>
 <details class="reference-variants"><summary>
-21 more examples and alternatives
+25 more examples and alternatives
 </summary><div id="example-ref-40dfdd253128690c" class="reference-example" data-example-id="ref-40dfdd253128690c">
 <p class="example-task">
 Survey mean with JKn replicate variance
@@ -382,14 +383,13 @@ Stata
 R <code>survey</code>
 </p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svymean</span><span class="op">(</span><span class="op">~</span><span class="va">y</span>, <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">des</span>, <span class="va">group</span> <span class="op">==</span> <span class="st">"1"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svymean</span><span class="op">(</span><span class="op">~</span><span class="va">y</span>, <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">design</span>, <span class="va">group</span> <span class="op">==</span> <span class="st">"1"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
 <a class="caveat-tag" href="coming-from-stata.html#example-labels">Differs
-from Stata</a> Fixed workflow; adapt the named data columns explicitly.
-Subset the design, preserving the sampling structure, rather than
-rebuilding a design after filtering.
+from Stata</a> Subset the design, preserving the sampling structure,
+rather than rebuilding a design after filtering.
 </p>
 <p class="example-sources">
 <a href="https://www.stata.com/manuals/svy.pdf" class="external-link">Stata reference</a> ·
@@ -820,13 +820,12 @@ Stata
 R <code>survey</code>
 </p>
 <div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svychisq</span><span class="op">(</span><span class="op">~</span><span class="va">group</span> <span class="op">+</span> <span class="va">yes</span>, <span class="va">des</span>, statistic <span class="op">=</span> <span class="st">"F"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svychisq</span><span class="op">(</span><span class="op">~</span><span class="va">group</span> <span class="op">+</span> <span class="va">yes</span>, <span class="va">design</span>, statistic <span class="op">=</span> <span class="st">"F"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
-Fixed workflow; adapt the named data columns explicitly. Rao-Scott and
-Wald choices have distinct reference distributions; choose the intended
-test explicitly.
+Rao-Scott and Wald choices have distinct reference distributions; choose
+the intended test explicitly.
 </p>
 <p class="example-sources">
 <a href="https://www.stata.com/manuals/svy.pdf" class="external-link">Stata reference</a> ·
@@ -850,7 +849,7 @@ Stata
 R <code>survey</code>
 </p>
 <div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svychisq</span><span class="op">(</span><span class="op">~</span><span class="va">group</span> <span class="op">+</span> <span class="va">yes</span>, <span class="va">des</span>, statistic <span class="op">=</span> <span class="st">"adjWald"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svychisq</span><span class="op">(</span><span class="op">~</span><span class="va">group</span> <span class="op">+</span> <span class="va">yes</span>, <span class="va">design</span>, statistic <span class="op">=</span> <span class="st">"adjWald"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -880,7 +879,7 @@ Stata
 R <code>survey</code>
 </p>
 <div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svychisq</span><span class="op">(</span><span class="op">~</span><span class="va">group</span> <span class="op">+</span> <span class="va">yes</span>, <span class="va">des</span>, statistic <span class="op">=</span> <span class="st">"Wald"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svychisq</span><span class="op">(</span><span class="op">~</span><span class="va">group</span> <span class="op">+</span> <span class="va">yes</span>, <span class="va">design</span>, statistic <span class="op">=</span> <span class="st">"Wald"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -894,6 +893,130 @@ reference</a> ·
 reference</a>
 </p>
 </div>
+<div id="example-ref-597088be153fcd98" class="reference-example" data-example-id="ref-597088be153fcd98">
+<p class="example-task">
+Joint cell proportions with SEs and 95% intervals
+</p>
+<div class="comparison">
+<div class="comparison-stata">
+<p class="col-label">
+Stata
+</p>
+<div class="sourceCode" id="cb41"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb41-1"><a href="#cb41-1" tabindex="-1"></a><span class="kw">svy</span>: <span class="kw">tabulate</span> x <span class="fu">y</span>, cell se <span class="kw">ci</span></span></code></pre></div>
+</div>
+<div class="comparison-r">
+<p class="col-label">
+R <code>srvyr</code>
+</p>
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">design</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="fu">srvyr</span><span class="fu">::</span><span class="fu">interact</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fu">srvyr</span><span class="fu">::</span><span class="fu">survey_prop</span><span class="op">(</span>vartype <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"se"</span>, <span class="st">"ci"</span><span class="op">)</span>, proportion <span class="op">=</span> <span class="cn">TRUE</span>, prop_method <span class="op">=</span> <span class="st">"xlogit"</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span></span></code></pre></div>
+</div>
+</div>
+<p class="example-note">
+<a class="caveat-tag" href="coming-from-stata.html#example-labels">Differs
+from Stata</a> Use the srvyr design from svyset on the same complete
+estimation sample. Proportions are on the 0-1 scale. For domains, filter
+the design after declaring it.
+</p>
+<p class="example-sources">
+<a href="https://www.stata.com/manuals/svysvytabulatetwoway.pdf" class="external-link">Stata
+reference</a> · <a href="https://cran.r-project.org/package=srvyr" class="external-link">R
+reference</a>
+</p>
+</div>
+<div id="example-ref-27173eeabb2dbedd" class="reference-example" data-example-id="ref-27173eeabb2dbedd">
+<p class="example-task">
+Survey column proportions with SEs and 95% intervals
+</p>
+<div class="comparison">
+<div class="comparison-stata">
+<p class="col-label">
+Stata
+</p>
+<div class="sourceCode" id="cb43"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a><span class="kw">svy</span>: <span class="kw">tabulate</span> x <span class="fu">y</span>, column se <span class="kw">ci</span></span></code></pre></div>
+</div>
+<div class="comparison-r">
+<p class="col-label">
+R <code>srvyr</code>
+</p>
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">design</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">x</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fu">srvyr</span><span class="fu">::</span><span class="fu">survey_prop</span><span class="op">(</span>vartype <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"se"</span>, <span class="st">"ci"</span><span class="op">)</span>, proportion <span class="op">=</span> <span class="cn">TRUE</span>, prop_method <span class="op">=</span> <span class="st">"xlogit"</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span></span></code></pre></div>
+</div>
+</div>
+<p class="example-note">
+<a class="caveat-tag" href="coming-from-stata.html#example-labels">Differs
+from Stata</a> Use the srvyr design from svyset on the same complete
+estimation sample. Proportions are on the 0-1 scale. For domains, filter
+the design after declaring it.
+</p>
+<p class="example-sources">
+<a href="https://www.stata.com/manuals/svysvytabulatetwoway.pdf" class="external-link">Stata
+reference</a> · <a href="https://cran.r-project.org/package=srvyr" class="external-link">R
+reference</a>
+</p>
+</div>
+<div id="example-ref-6dbac40c379a3250" class="reference-example" data-example-id="ref-6dbac40c379a3250">
+<p class="example-task">
+Survey row proportions with SEs and 95% intervals
+</p>
+<div class="comparison">
+<div class="comparison-stata">
+<p class="col-label">
+Stata
+</p>
+<div class="sourceCode" id="cb45"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb45-1"><a href="#cb45-1" tabindex="-1"></a><span class="kw">svy</span>: <span class="kw">tabulate</span> x <span class="fu">y</span>, <span class="ot">row</span> se <span class="kw">ci</span></span></code></pre></div>
+</div>
+<div class="comparison-r">
+<p class="col-label">
+R <code>srvyr</code>
+</p>
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">design</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fu">srvyr</span><span class="fu">::</span><span class="fu">survey_prop</span><span class="op">(</span>vartype <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"se"</span>, <span class="st">"ci"</span><span class="op">)</span>, proportion <span class="op">=</span> <span class="cn">TRUE</span>, prop_method <span class="op">=</span> <span class="st">"xlogit"</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span></span></code></pre></div>
+</div>
+</div>
+<p class="example-note">
+<a class="caveat-tag" href="coming-from-stata.html#example-labels">Differs
+from Stata</a> Use the srvyr design from svyset on the same complete
+estimation sample. Proportions are on the 0-1 scale. For domains, filter
+the design after declaring it.
+</p>
+<p class="example-sources">
+<a href="https://www.stata.com/manuals/svysvytabulatetwoway.pdf" class="external-link">Stata
+reference</a> · <a href="https://cran.r-project.org/package=srvyr" class="external-link">R
+reference</a>
+</p>
+</div>
+<div id="example-ref-29cc67a6016d1433" class="reference-example" data-example-id="ref-29cc67a6016d1433">
+<p class="example-task">
+One-way survey proportions with SEs and 95% intervals
+</p>
+<div class="comparison">
+<div class="comparison-stata">
+<p class="col-label">
+Stata
+</p>
+<div class="sourceCode" id="cb47"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb47-1"><a href="#cb47-1" tabindex="-1"></a><span class="kw">svy</span>: <span class="kw">tabulate</span> x, se <span class="kw">ci</span></span></code></pre></div>
+</div>
+<div class="comparison-r">
+<p class="col-label">
+R <code>srvyr</code>
+</p>
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">design</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>p <span class="op">=</span> <span class="fu">srvyr</span><span class="fu">::</span><span class="fu">survey_prop</span><span class="op">(</span>vartype <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"se"</span>, <span class="st">"ci"</span><span class="op">)</span>, proportion <span class="op">=</span> <span class="cn">TRUE</span>, prop_method <span class="op">=</span> <span class="st">"xlogit"</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span></span></code></pre></div>
+</div>
+</div>
+<p class="example-note">
+<a class="caveat-tag" href="coming-from-stata.html#example-labels">Differs
+from Stata</a> Use the srvyr design from svyset on the same complete
+estimation sample. Proportions are on the 0-1 scale. For domains, filter
+the design after declaring it.
+</p>
+<p class="example-sources">
+<a href="https://www.stata.com/manuals/svysvytabulateoneway.pdf" class="external-link">Stata
+reference</a> · <a href="https://cran.r-project.org/package=srvyr" class="external-link">R
+reference</a>
+</p>
+</div>
 <div id="example-ref-fe1647bc6ca0aeb8" class="reference-example" data-example-id="ref-fe1647bc6ca0aeb8">
 <p class="example-task">
 Survey-weighted population total
@@ -903,13 +1026,13 @@ Survey-weighted population total
 <p class="col-label">
 Stata
 </p>
-<div class="sourceCode" id="cb41"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb41-1"><a href="#cb41-1" tabindex="-1"></a><span class="kw">svy</span>: <span class="kw">total</span> <span class="fu">y</span></span></code></pre></div>
+<div class="sourceCode" id="cb49"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb49-1"><a href="#cb49-1" tabindex="-1"></a><span class="kw">svy</span>: <span class="kw">total</span> <span class="fu">y</span></span></code></pre></div>
 </div>
 <div class="comparison-r">
 <p class="col-label">
 R <code>survey</code>
 </p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svytotal</span><span class="op">(</span><span class="op">~</span><span class="va">y</span>, <span class="va">des</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -934,13 +1057,13 @@ Joint population totals
 <p class="col-label">
 Stata
 </p>
-<div class="sourceCode" id="cb43"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a><span class="kw">svy</span>: <span class="kw">total</span> <span class="fu">y</span> x</span></code></pre></div>
+<div class="sourceCode" id="cb51"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb51-1"><a href="#cb51-1" tabindex="-1"></a><span class="kw">svy</span>: <span class="kw">total</span> <span class="fu">y</span> x</span></code></pre></div>
 </div>
 <div class="comparison-r">
 <p class="col-label">
 R <code>survey</code>
 </p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svytotal</span><span class="op">(</span><span class="op">~</span><span class="va">y</span> <span class="op">+</span> <span class="va">x</span>, <span class="va">des</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -965,13 +1088,13 @@ Domain-specific population totals
 <p class="col-label">
 Stata
 </p>
-<div class="sourceCode" id="cb45"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb45-1"><a href="#cb45-1" tabindex="-1"></a><span class="kw">svy</span>: <span class="kw">total</span> <span class="fu">y</span>, <span class="bn">over</span>(<span class="fu">group</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb53"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb53-1"><a href="#cb53-1" tabindex="-1"></a><span class="kw">svy</span>: <span class="kw">total</span> <span class="fu">y</span>, <span class="bn">over</span>(<span class="fu">group</span>)</span></code></pre></div>
 </div>
 <div class="comparison-r">
 <p class="col-label">
 R <code>survey</code>
 </p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svyby</span><span class="op">(</span><span class="op">~</span><span class="va">y</span>, <span class="op">~</span><span class="va">group</span>, <span class="va">des</span>, <span class="fu">survey</span><span class="fu">::</span><span class="va">svytotal</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -1002,13 +1125,13 @@ Independent unequal-probability sample
 <p class="col-label">
 Stata
 </p>
-<div class="sourceCode" id="cb47"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb47-1"><a href="#cb47-1" tabindex="-1"></a><span class="kw">svyset</span> [pw=<span class="fu">w</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb55"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb55-1"><a href="#cb55-1" tabindex="-1"></a><span class="kw">svyset</span> [pw=<span class="fu">w</span>]</span></code></pre></div>
 </div>
 <div class="comparison-r">
 <p class="col-label">
 R <code>survey</code>
 </p>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svydesign</span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">w</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -1033,13 +1156,13 @@ Stratified cluster survey design
 <p class="col-label">
 Stata
 </p>
-<div class="sourceCode" id="cb49"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb49-1"><a href="#cb49-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum)</span></code></pre></div>
+<div class="sourceCode" id="cb57"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb57-1"><a href="#cb57-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum)</span></code></pre></div>
 </div>
 <div class="comparison-r">
 <p class="col-label">
 R <code>survey</code>
 </p>
-<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svydesign</span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="va">psu</span>, strata <span class="op">=</span> <span class="op">~</span><span class="va">stratum</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">w</span>, data <span class="op">=</span> <span class="va">data</span>, nest <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -1064,13 +1187,13 @@ Finite-population correction in a clustered design
 <p class="col-label">
 Stata
 </p>
-<div class="sourceCode" id="cb51"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb51-1"><a href="#cb51-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum) <span class="kw">fpc</span>(<span class="kw">N</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb59"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb59-1"><a href="#cb59-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum) <span class="kw">fpc</span>(<span class="kw">N</span>)</span></code></pre></div>
 </div>
 <div class="comparison-r">
 <p class="col-label">
 R <code>survey</code>
 </p>
-<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">svydesign</span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="va">psu</span>, strata <span class="op">=</span> <span class="op">~</span><span class="va">stratum</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">w</span>, fpc <span class="op">=</span> <span class="op">~</span><span class="va">N</span>, data <span class="op">=</span> <span class="va">data</span>, nest <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -1095,13 +1218,13 @@ Balanced repeated replication for paired-PSU strata
 <p class="col-label">
 Stata
 </p>
-<div class="sourceCode" id="cb53"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb53-1"><a href="#cb53-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum) <span class="kw">vce</span>(<span class="kw">brr</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb61"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb61-1"><a href="#cb61-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum) <span class="kw">vce</span>(<span class="kw">brr</span>)</span></code></pre></div>
 </div>
 <div class="comparison-r">
 <p class="col-label">
 R <code>survey</code>
 </p>
-<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">as.svrepdesign</span><span class="op">(</span><span class="va">des</span>, type <span class="op">=</span> <span class="st">"BRR"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -1128,13 +1251,13 @@ Poststratify survey weights to population category totals
 <p class="col-label">
 Stata
 </p>
-<div class="sourceCode" id="cb55"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb55-1"><a href="#cb55-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum) <span class="kw">poststrata</span>(<span class="fu">group</span>) <span class="kw">postweight</span>(pop)</span></code></pre></div>
+<div class="sourceCode" id="cb63"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb63-1"><a href="#cb63-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum) <span class="kw">poststrata</span>(<span class="fu">group</span>) <span class="kw">postweight</span>(pop)</span></code></pre></div>
 </div>
 <div class="comparison-r">
 <p class="col-label">
 R <code>survey</code>
 </p>
-<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">postStratify</span><span class="op">(</span><span class="va">des</span>, <span class="op">~</span><span class="va">group</span>, population <span class="op">=</span> <span class="va">population</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -1159,13 +1282,13 @@ Rake sample weights to known category margins
 <p class="col-label">
 Stata
 </p>
-<div class="sourceCode" id="cb57"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb57-1"><a href="#cb57-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum) rake(ibn.<span class="fu">group</span>, totals(20 30, copy) <span class="kw">noconstant</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb65"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb65-1"><a href="#cb65-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum) rake(ibn.<span class="fu">group</span>, totals(20 30, copy) <span class="kw">noconstant</span>)</span></code></pre></div>
 </div>
 <div class="comparison-r">
 <p class="col-label">
 R <code>survey</code>
 </p>
-<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">rake</span><span class="op">(</span><span class="va">des</span>, sample.margins <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">~</span><span class="va">group</span><span class="op">)</span>, population.margins <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">population</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -1189,13 +1312,13 @@ Fay balanced repeated replication
 <p class="col-label">
 Stata
 </p>
-<div class="sourceCode" id="cb59"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb59-1"><a href="#cb59-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum) <span class="kw">vce</span>(<span class="kw">brr</span>) fay(.3)</span></code></pre></div>
+<div class="sourceCode" id="cb67"><pre class="sourceCode stata"><code class="sourceCode stata"><span id="cb67-1"><a href="#cb67-1" tabindex="-1"></a><span class="kw">svyset</span> psu [pw=<span class="fu">w</span>], <span class="kw">strata</span>(stratum) <span class="kw">vce</span>(<span class="kw">brr</span>) fay(.3)</span></code></pre></div>
 </div>
 <div class="comparison-r">
 <p class="col-label">
 R <code>survey</code>
 </p>
-<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">survey</span><span class="fu">::</span><span class="fu">as.svrepdesign</span><span class="op">(</span><span class="va">des</span>, type <span class="op">=</span> <span class="st">"Fay"</span>, fay.rho <span class="op">=</span> <span class="fl">.3</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>

@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul>
 </li>
@@ -66,7 +67,7 @@
       <h1>Getting started with tidystata</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/vignettes/getting-started.Rmd" class="external-link"><code>vignettes/getting-started.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/vignettes/getting-started.Rmd" class="external-link"><code>vignettes/getting-started.Rmd</code></a></small>
       <div class="d-none name"><code>getting-started.Rmd</code></div>
     </div>
 
@@ -108,15 +109,15 @@ answers are missing, and income arrived as text.</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">survey</span> <span class="op">|&gt;</span> <span class="fu"><a href="../reference/codebook.html">codebook</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 4</span></span></span>
-<span><span class="co">#&gt;   variable    type          n unique</span></span>
-<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> id          double       12     12</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> centre      character    12      2</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> satisfied   character    10      2</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> income_text character    11     11</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> score1      double       10      8</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> score2      double        9      7</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 6</span></span></span>
+<span><span class="co">#&gt;   variable    type          n miss_n miss_pct unique</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> id          double       12      0      0       12</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> centre      character    12      0      0        2</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> satisfied   character    10      2     16.7      2</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> income_text character    10      2     16.7     10</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> score1      double       10      2     16.7      8</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> score2      double        9      3     25        7</span></span></code></pre></div>
 <p>There are six participants per centre. The codebook shows which
 columns contain text, how many values are observed, and where the gaps
 are. An identifier is numeric too, but we will select assessment items

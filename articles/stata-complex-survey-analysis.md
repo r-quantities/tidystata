@@ -170,7 +170,7 @@ scheme.
 [Stata reference](https://www.stata.com/manuals/svy.pdf) · [R
 reference](https://cran.r-project.org/web/packages/survey/survey.pdf)
 
-21 more examples and alternatives
+25 more examples and alternatives
 
 Survey mean with JKn replicate variance
 
@@ -208,14 +208,13 @@ R `survey`
 
 ``` r
 
-survey::svymean(~y, subset(des, group == "1"))
+survey::svymean(~y, subset(design, group == "1"))
 ```
 
 [Differs from
 Stata](https://socimh.github.io/tidystata/articles/coming-from-stata.html#example-labels)
-Fixed workflow; adapt the named data columns explicitly. Subset the
-design, preserving the sampling structure, rather than rebuilding a
-design after filtering.
+Subset the design, preserving the sampling structure, rather than
+rebuilding a design after filtering.
 
 [Stata reference](https://www.stata.com/manuals/svy.pdf) · [R
 reference](https://cran.r-project.org/web/packages/survey/survey.pdf)
@@ -545,12 +544,11 @@ R `survey`
 
 ``` r
 
-survey::svychisq(~group + yes, des, statistic = "F")
+survey::svychisq(~group + yes, design, statistic = "F")
 ```
 
-Fixed workflow; adapt the named data columns explicitly. Rao-Scott and
-Wald choices have distinct reference distributions; choose the intended
-test explicitly.
+Rao-Scott and Wald choices have distinct reference distributions; choose
+the intended test explicitly.
 
 [Stata reference](https://www.stata.com/manuals/svy.pdf) · [R
 reference](https://cran.r-project.org/web/packages/survey/survey.pdf)
@@ -567,7 +565,7 @@ R `survey`
 
 ``` r
 
-survey::svychisq(~group + yes, des, statistic = "adjWald")
+survey::svychisq(~group + yes, design, statistic = "adjWald")
 ```
 
 Select the stated Stata Wald option, not pearson. survey Wald gives the
@@ -589,7 +587,7 @@ R `survey`
 
 ``` r
 
-survey::svychisq(~group + yes, des, statistic = "Wald")
+survey::svychisq(~group + yes, design, statistic = "Wald")
 ```
 
 Select the stated Stata Wald option, not pearson. survey Wald gives the
@@ -598,6 +596,106 @@ unadjusted design Wald F; adjWald uses its small-design-df adjustment.
 [Stata
 reference](https://www.stata.com/manuals/svysvytabulatetwoway.pdf) · [R
 reference](https://cran.r-project.org/web/packages/survey/survey.pdf)
+
+Joint cell proportions with SEs and 95% intervals
+
+Stata
+
+``` stata
+svy: tabulate x y, cell se ci
+```
+
+R `srvyr`
+
+``` r
+
+design |> dplyr::group_by(srvyr::interact(x, y)) |> dplyr::summarise(p = srvyr::survey_prop(vartype = c("se", "ci"), proportion = TRUE, prop_method = "xlogit"), .groups = "drop")
+```
+
+[Differs from
+Stata](https://socimh.github.io/tidystata/articles/coming-from-stata.html#example-labels)
+Use the srvyr design from svyset on the same complete estimation sample.
+Proportions are on the 0-1 scale. For domains, filter the design after
+declaring it.
+
+[Stata
+reference](https://www.stata.com/manuals/svysvytabulatetwoway.pdf) · [R
+reference](https://cran.r-project.org/package=srvyr)
+
+Survey column proportions with SEs and 95% intervals
+
+Stata
+
+``` stata
+svy: tabulate x y, column se ci
+```
+
+R `srvyr`
+
+``` r
+
+design |> dplyr::group_by(y, x) |> dplyr::summarise(p = srvyr::survey_prop(vartype = c("se", "ci"), proportion = TRUE, prop_method = "xlogit"), .groups = "drop")
+```
+
+[Differs from
+Stata](https://socimh.github.io/tidystata/articles/coming-from-stata.html#example-labels)
+Use the srvyr design from svyset on the same complete estimation sample.
+Proportions are on the 0-1 scale. For domains, filter the design after
+declaring it.
+
+[Stata
+reference](https://www.stata.com/manuals/svysvytabulatetwoway.pdf) · [R
+reference](https://cran.r-project.org/package=srvyr)
+
+Survey row proportions with SEs and 95% intervals
+
+Stata
+
+``` stata
+svy: tabulate x y, row se ci
+```
+
+R `srvyr`
+
+``` r
+
+design |> dplyr::group_by(x, y) |> dplyr::summarise(p = srvyr::survey_prop(vartype = c("se", "ci"), proportion = TRUE, prop_method = "xlogit"), .groups = "drop")
+```
+
+[Differs from
+Stata](https://socimh.github.io/tidystata/articles/coming-from-stata.html#example-labels)
+Use the srvyr design from svyset on the same complete estimation sample.
+Proportions are on the 0-1 scale. For domains, filter the design after
+declaring it.
+
+[Stata
+reference](https://www.stata.com/manuals/svysvytabulatetwoway.pdf) · [R
+reference](https://cran.r-project.org/package=srvyr)
+
+One-way survey proportions with SEs and 95% intervals
+
+Stata
+
+``` stata
+svy: tabulate x, se ci
+```
+
+R `srvyr`
+
+``` r
+
+design |> dplyr::group_by(x) |> dplyr::summarise(p = srvyr::survey_prop(vartype = c("se", "ci"), proportion = TRUE, prop_method = "xlogit"), .groups = "drop")
+```
+
+[Differs from
+Stata](https://socimh.github.io/tidystata/articles/coming-from-stata.html#example-labels)
+Use the srvyr design from svyset on the same complete estimation sample.
+Proportions are on the 0-1 scale. For domains, filter the design after
+declaring it.
+
+[Stata
+reference](https://www.stata.com/manuals/svysvytabulateoneway.pdf) · [R
+reference](https://cran.r-project.org/package=srvyr)
 
 Survey-weighted population total
 

@@ -123,6 +123,7 @@
 <url><loc>https://socimh.github.io/tidystata/articles/stata-zh-survival-analysis.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/articles/stata-zh-time-series-and-forecasting.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/articles/summary-statistics.html</loc></url>
+<url><loc>https://socimh.github.io/tidystata/articles/survey-analysis.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/articles/tabulation.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/authors.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/index.html</loc></url>
@@ -140,11 +141,13 @@
 <url><loc>https://socimh.github.io/tidystata/reference/keys.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/reference/lifeexp.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/reference/misstable.html</loc></url>
+<url><loc>https://socimh.github.io/tidystata/reference/mrtab.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/reference/na_conversion.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/reference/names.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/reference/panel.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/reference/pipe.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/reference/preview.html</loc></url>
+<url><loc>https://socimh.github.io/tidystata/reference/profile_data.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/reference/row_egen.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/reference/select_or_transmute.html</loc></url>
 <url><loc>https://socimh.github.io/tidystata/reference/set_seed.html</loc></url>

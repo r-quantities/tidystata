@@ -81,9 +81,8 @@ missingness is summarized within groups. Create columns with grouped
 [`dplyr::mutate()`](https://dplyr.tidyverse.org/reference/mutate.html)
 first when a calculation needs to run separately within each group.
 
-Empty strings are treated as observed values, unlike in Stata. Use
-[`na_if_value()`](https://socimh.github.io/tidystata/reference/na_conversion.md)
-to convert them to missing values.
+Empty strings count as missing. Strings containing only spaces are
+observed.
 
 With `.all = FALSE`, variables are checked only if they contain missing
 values anywhere in the input. A message is displayed when none do.
@@ -99,6 +98,7 @@ Other inspection functions:
 [`browse()`](https://socimh.github.io/tidystata/reference/browse.md),
 [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md),
 [`names`](https://socimh.github.io/tidystata/reference/names.md),
+[`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md),
 [`var_type()`](https://socimh.github.io/tidystata/reference/var_type.md),
 [`variables()`](https://socimh.github.io/tidystata/reference/variables.md)
 

@@ -94,9 +94,9 @@ tabstat(
 
 - .missing:
 
-  If `TRUE` (default), retain observations with missing grouping keys as
-  a separate group. If `FALSE`, exclude them. Missing measured values
-  are always omitted from numeric calculations.
+  Retain groups with missing keys. Defaults to `TRUE` for both `summ()`
+  and `tabstat()`. Use `FALSE` for Stata's `tabstat, by()` sample.
+  Numeric calculations always exclude missing measurements.
 
 - .name:
 
@@ -124,13 +124,13 @@ tabstat(
 - .drop_empty:
 
   If `TRUE`, omit variable-group rows with `n = 0`, including rows with
-  no observed measured values or zero total weight. Defaults to `FALSE`.
+  no observed measured values. Defaults to `FALSE`.
 
 - .wt:
 
   Optional finite, nonnegative numeric weights, supplied as a column,
   one value per input row, or a scalar recycled to all rows. Rows with
-  missing weights are excluded with a message.
+  missing or zero weights are excluded. Missing weights emit a message.
 
 - .wt_type:
 
@@ -206,9 +206,10 @@ are supplied.
 
 - `se`: Standard error of the mean, `sd / sqrt(n)`.
 
-- `mad`: Median absolute deviation from the median, multiplied by
-  1.4826, as in [`stats::mad()`](https://rdrr.io/r/stats/mad.html). This
-  is not a statistic reported by Stata's `summarize` command.
+- `mad`: Raw median absolute deviation, `median(abs(x - median(x)))`, as
+  in Stata's `egen mad()`. For the default
+  [`stats::mad()`](https://rdrr.io/r/stats/mad.html) scaling, multiply
+  the unweighted result by 1.4826.
 
 - `iqr`: Interquartile range, `q3 - q1`, using the percentiles above.
 
@@ -224,7 +225,7 @@ moment.
 
 Undefined statistics are `NA`: for example, `sd` with fewer than two
 values, or shape statistics for constant variables. With no observed
-values, `n` and `unique` are 0; numeric statistics, including `sum`, are
+values, the count, distinct count and sum are zero. Other estimates are
 `NA`.
 
 **When weights are supplied**
@@ -233,7 +234,7 @@ Let `w` be the weights and `W = sum(w)` over non-missing measured
 values.
 
 - **Frequency weights** (`.wt_type = "frequency"`) use weights as given.
-  The reported `n` is `W`; non-integer weights are permitted.
+  Weights must be whole numbers. The reported `n` is `W`.
 
 - **Analytic weights** (`.wt_type = "analytic"`) are rescaled within
   each variable and group so that `W` equals the number of observed
@@ -246,13 +247,13 @@ values.
 
 - **Shape:** Skewness and kurtosis use weighted population central
   moments, `mk = sum(w * (x - mean)^k) / W`. They remain defined for
-  `W > 0` when the population spread is nonzero, including fractional
-  `W <= 1`.
+  `W > 0` when the population spread is nonzero.
 
 - **Quantiles and MAD:** Percentiles use Stata's weighted percentile
   rule, replacing positions with cumulative weights; weighted `mad` uses
-  the corresponding weighted medians. `min` and `max` exclude
-  zero-weight rows.
+  the corresponding weighted medians. Weighted MAD extends Stata's
+  unweighted `egen mad()`. Counts and estimates exclude zero-weight
+  observations.
 
 - **Totals and counts:** `sum` is `sum(w * x)` using the *original*,
   unrescaled weights, even for analytic weights. `unique`, `miss_n`, and
@@ -261,6 +262,16 @@ values.
 The reported `se` is descriptive and does not account for a complex
 survey design. For survey inference, use functions such as
 `survey::svymean()`.
+
+**Parallel processing**
+
+Large grouped calculations can use OpenMP when available. The default
+uses one thread. Set `options(tidystata.threads = 2L)` to request two
+threads. Whole numbers from one through six are accepted. Invalid
+settings fall back to one thread. The first eligible call with an
+invalid setting warns once per session. With `options(warn = 2)`, that
+warning stops the call. Subsequent invalid settings use one thread
+silently.
 
 **Data types and display**
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,6 +23,7 @@
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -38,9 +39,56 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/socimh/tidystata/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.5.0" id="tidystata-050">tidystata 0.5.0<a class="anchor" aria-label="anchor" href="#tidystata-050"></a></h2>
+<div class="section level3">
+<h3 id="comparability-with-stata-0-5-0">Comparability with Stata<a class="anchor" aria-label="anchor" href="#comparability-with-stata-0-5-0"></a></h3>
+<ul><li>A reproducible comparison against StataNow 19.5 covers summary statistics, correlations, tables, recoding, merges and panel operations. The randomized runs checked more than 6.7 million values, including individual rows and missing positions. Continuous results agreed within 1e-12 times the larger of 1 and the absolute Stata value. All 954 p-value comparisons agreed on significance at 0.05.</li>
+<li>Pearson tests on three nearly collinear observations now follow Stata’s covariance rounding. Spearman tests round intermediate rank sums as Stata does, improving agreement for larger samples and sparse ties. Warnings flag constant ranks, undefined beta tails and tests with two observations.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="correctness-fixes-0-5-0">Correctness fixes<a class="anchor" aria-label="anchor" href="#correctness-fixes-0-5-0"></a></h3>
+<ul><li>Declared frequency levels preserve observed tagged missing categories and counts. Empty strings sort consistently across grouping types. Cross-tabs distinguish literal <code>"NA"</code> from missing column categories, and stacked tables preserve displayed missing tags.</li>
+<li>Pearson correlations apply Stata’s three-observation rounding in both wide and long output.</li>
+<li>Empty cutpoint vectors give a clear error, duplicate panel times get a hint specific to the call, and numeric overflow in <code><a href="../reference/type_conversion.html">destring()</a></code> is reported as an invalid conversion. Warnings shorten long inputs, and <code><a href="https://readr.tidyverse.org/reference/problems.html" class="external-link">readr::problems()</a></code> retains the full text.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="performance-0-5-0">Performance<a class="anchor" aria-label="anchor" href="#performance-0-5-0"></a></h3>
+<ul><li>Large grouped summaries, Pearson correlations, missingness tables and quantile bins use faster calculations. Optional OpenMP support speeds up large grouped summaries and listwise Pearson correlations. The default remains one thread. Set <code>options(tidystata.threads = 2L)</code> through <code>6L</code> to request additional threads.</li>
+<li>
+<code><a href="../reference/profile_data.html">profile_data()</a></code> and <code><a href="../reference/codebook.html">codebook()</a></code> process wide integer datasets in batches. Panel shifts use direct lookup for compact, interleaved panels. <code><a href="../reference/type_conversion.html">destring()</a></code>, <code><a href="../reference/type_conversion.html">tostring()</a></code> and <code><a href="../reference/type_conversion.html">encode()</a></code> avoid repeated work on large inputs.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="breaking-changes-0-5-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-5-0"></a></h3>
+<ul><li>Frequency weights must be integers. Zero weights exclude rows from counts, estimates and quantile codes.</li>
+<li>Numeric summaries return zero for an empty sum and raw median absolute deviation. Multiply raw MAD by 1.4826 for the former scale.</li>
+<li>
+<code><a href="../reference/cut.html">cut_breaks()</a></code> returns ordered intervals by default. With explicit left-closed boundaries, values outside the range and at the upper endpoint become missing. Use <code>labels = NULL</code> for lower endpoints or <code>labels = FALSE</code> for zero-based codes. Quantile bins now accept constants and check group limits.</li>
+<li>
+<code><a href="../reference/codebook.html">codebook()</a></code> includes missing counts and percentages by default. Use <code>.detail = FALSE</code> to get the previous compact columns.</li>
+<li>Empty strings count as missing in tables, indicators, codebooks, profiles and row counts. Stata missing tags remain distinct in groups, tabulations, duplicate checks, merge keys, panel IDs and row categories.</li>
+<li>Weighted Pearson correlations use Stata’s centering.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="other-changes-0-5-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-0-5-0"></a></h3>
+<ul><li><p><code><a href="../reference/findit.html">findit()</a></code> adds survey table recipes for cell, row and column proportions. The survey-analysis vignette compares survey and srvyr estimates with Stata.</p></li>
+<li><p><code><a href="../reference/profile_data.html">profile_data()</a></code> reports typed numeric, categorical, text, logical and calendar summaries in one table.</p></li>
+<li><p>Use <code>.missing = FALSE</code> to omit missing responses from frequency tables and their tests, or to exclude missing group keys in <code><a href="../reference/summ.html">tabstat()</a></code>. Two-way tests report when they include missing categories.</p></li>
+<li><p><code><a href="../reference/mrtab.html">mrtab()</a></code> reports multiple selections by respondent and by response. By default a respondent must select at least one item. Set <code>.include = TRUE</code> to count respondents who answered at least one item, including nonselections.</p></li>
+<li><p><code><a href="../reference/tab.html">tab2()</a></code> and <code><a href="../reference/tab.html">fre2()</a></code> offer two-sided Fisher tests for 2×2 tables with <code>.fisher = TRUE</code>.</p></li>
+<li><p><code><a href="../reference/tab.html">tab()</a></code> and related functions keep unused levels and labelled categories with <code>.drop = FALSE</code>.</p></li>
+<li><p><code><a href="../reference/tab.html">tab2()</a></code> and <code><a href="../reference/tab.html">fre2()</a></code> accept <code>.pct</code> for row, column or overall percentages. Counts remain the default.</p></li>
+<li><p><code><a href="../reference/panel.html">stata_lag()</a></code>, <code><a href="../reference/panel.html">stata_lead()</a></code> and <code><a href="../reference/panel.html">stata_diff()</a></code> accept an optional <code>id</code> vector for processing several panels in one call.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-5-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-5-0"></a></h3>
+<ul><li>The <code><a href="../reference/cut.html">xtile()</a></code> help explains how missing measurements and weights count toward Stata’s quantile group limit.</li>
+<li>The frequency table help explains where empty-string rows appear and how they contribute to missing subtotals.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.3" id="tidystata-043">tidystata 0.4.3<a class="anchor" aria-label="anchor" href="#tidystata-043"></a></h2><p class="text-muted">CRAN release: 2026-12-10</p>
 <ul><li>Spearman p-values (<code><a href="../reference/corr.html">spearman()</a></code>, <code>pwcorr(.method = "spearman")</code>) no longer differ in the eighth significant digit on platforms where GCC fuses multiply-adds by default, such as Linux on ARM64.</li>

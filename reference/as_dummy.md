@@ -60,15 +60,15 @@ For labelled vectors, `.names = "value"` uses the codes, such as
 `region_1`; `.names = "label"` uses value labels, such as
 `region_Europe & C. Asia`. Label text is used as is, so names may
 require backticks when referenced. Naming does not change the categories
-or the indicators' label attributes. Missing values include tagged and
-SPSS user-missing values. A selected column with no observed categories
-adds no indicators. New names must not collide with retained columns;
-source names may be reused when `.remove = TRUE`. Grouping keys cannot
-be removed. A positive-row data.table result must retain at least one
-column: if selected variables have no observed categories, retain a
-source variable or an identifier column. For model formulas, R's factors
-already expand to dummies; use `as_dummy()` when the indicator columns
-themselves are needed.
+or the indicators' label attributes. Missing values include empty
+strings, tagged missing values and SPSS user-missing codes. A selected
+column with no observed categories adds no indicators. New names must
+not collide with retained columns; source names may be reused when
+`.remove = TRUE`. Grouping keys cannot be removed. A positive-row
+data.table result must retain at least one column: if selected variables
+have no observed categories, retain a source variable or an identifier
+column. For model formulas, R's factors already expand to dummies; use
+`as_dummy()` when the indicator columns themselves are needed.
 
 ## See also
 

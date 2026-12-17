@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul>
 </li>
@@ -66,7 +67,7 @@
       <h1>探索数据 (1/2)</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/pkgdown/build-stata-reference.R" class="external-link"><code>pkgdown/build-stata-reference.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/pkgdown/build-stata-reference.R" class="external-link"><code>pkgdown/build-stata-reference.R</code></a></small>
       <div class="d-none name"><code>stata-zh-explore-data.Rmd</code></div>
     </div>
 
@@ -1731,7 +1732,7 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb94"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab1</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x1</span>, <span class="va">x2</span>, <span class="va">x3</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab1</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x1</span>, <span class="va">x2</span>, <span class="va">x3</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -1767,7 +1768,7 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb96"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x1</span>, <span class="va">x2</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x1</span>, <span class="va">x2</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -1862,7 +1863,7 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb102"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/summ.html">tabstat</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x1</span>, <span class="va">x2</span>, .by <span class="op">=</span> <span class="va">group</span>, .stat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"sd"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/summ.html">tabstat</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x1</span>, <span class="va">x2</span>, .by <span class="op">=</span> <span class="va">group</span>, .stat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean"</span>, <span class="st">"sd"</span><span class="op">)</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -1896,7 +1897,7 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb104"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -1926,7 +1927,7 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb106"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x1</span>, <span class="va">x2</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x1</span>, <span class="va">x2</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -1961,7 +1962,7 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb108"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x</span>, .by <span class="op">=</span> <span class="va">g</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x</span>, .by <span class="op">=</span> <span class="va">g</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -1991,7 +1992,7 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb110"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x</span>, .wt <span class="op">=</span> <span class="va">w</span>, .wt_type <span class="op">=</span> <span class="st">"analytic"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x</span>, .wt <span class="op">=</span> <span class="va">w</span>, .wt_type <span class="op">=</span> <span class="st">"analytic"</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -2021,7 +2022,7 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb112"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x</span>, .wt <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x</span>, .wt <span class="op">=</span> <span class="va">n</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -2079,7 +2080,7 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb116"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/summ.html">summ</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">y</span>, .by <span class="op">=</span> <span class="va">x</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/summ.html">summ</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">y</span>, .by <span class="op">=</span> <span class="va">x</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
@@ -2109,15 +2110,13 @@ Stata
 R <code>tidystata</code>
 </p>
 <div class="sourceCode" id="cb118"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab2</a></span><span class="op">(</span><span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">data</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">x1</span><span class="op">)</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">x2</span><span class="op">)</span><span class="op">)</span>, <span class="va">x1</span>, <span class="va">x2</span>, .chi2 <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/tab.html">tab2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">x1</span>, <span class="va">x2</span>, .chi2 <span class="op">=</span> <span class="cn">TRUE</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <p class="example-note">
 <a class="caveat-tag" href="coming-from-stata-zh.html#example-labels">与
-Stata 有差异</a> 为匹配不带missing选项的Stata tabulate,
-chi2，先剔除任一变量缺失的观测；否则tab2将显示的缺失类别也纳入Pearson检验。
-tidystata 默认保留缺失类别；Stata tabulate 仅在指定 missing 时保留。使用
-.missing = FALSE 可匹配 Stata。
+Stata 有差异</a> 列联表与 Pearson 检验使用相同的观测。保留 .missing =
+FALSE 可匹配 Stata 的完整观测样本。
 </p>
 <p class="example-sources">
 <a href="https://www.stata.com/manuals/rtabulatetwoway.pdf" class="external-link">Stata

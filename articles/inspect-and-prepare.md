@@ -63,7 +63,11 @@ survey |> variables_search("assessment")
 Use [`ds()`](https://socimh.github.io/tidystata/reference/names.md) for
 a vector of matching names, or
 [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md)
-for types and counts. The same tidy selection works when inspecting or
+for types and counts. The codebook includes missing counts and
+percentages by default. Use `.detail = FALSE` for the compact columns
+from version 0.4.3. `profile_data(lifeexp)` adds numeric summaries and
+category frequencies in separate columns, so labelled regions stay
+categorical. The same tidy selection works when inspecting or
 calculating:
 
 ``` r
@@ -216,9 +220,12 @@ Rules are applied in order, so a score of exactly 5 belongs to Lower.
 [`xtile()`](https://socimh.github.io/tidystata/reference/cut.md) makes
 quantile groups while keeping ties together;
 [`cut_breaks()`](https://socimh.github.io/tidystata/reference/cut.md)
-uses chosen boundaries and
+returns ordered labels for the specified left-closed intervals. The
+upper endpoint of the final interval and out-of-range values are
+missing. Use `labels = FALSE` for zero-based codes, `labels = NULL` for
+lower endpoints, or
 [`cut_length()`](https://socimh.github.io/tidystata/reference/cut.md)
-equal-width intervals. For indicator columns, use
+for equal-width intervals. For indicator columns, use
 [`as_dummy()`](https://socimh.github.io/tidystata/reference/as_dummy.md)
 (also called
 [`tab_gen()`](https://socimh.github.io/tidystata/reference/as_dummy.md));
@@ -336,8 +343,21 @@ These helpers find the previous *period*, whereas
 [`dplyr::lag()`](https://dplyr.tidyverse.org/reference/lead-lag.html)
 finds the previous row.
 [`stata_lead()`](https://socimh.github.io/tidystata/reference/panel.md)
-looks ahead by period. Always identify the panel in `.by` or
-[`group_by()`](https://dplyr.tidyverse.org/reference/group_by.html).
+looks ahead by period. You can also identify the panel directly and
+compute the changes for all participants in one call.
+
+``` r
+
+followup |>
+  mutate(change = stata_diff(score, time = wave, id = id))
+#> # A tibble: 4 × 4
+#>      id  wave score change
+#>   <dbl> <dbl> <dbl>  <dbl>
+#> 1     1     1     3     NA
+#> 2     1     3     7     NA
+#> 3     2     1     4     NA
+#> 4     2     2     6      2
+```
 
 ## Keep exploring
 

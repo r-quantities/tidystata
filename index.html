@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,7 @@
     <li><a class="dropdown-item" href="articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul>
 </li>
@@ -110,15 +111,16 @@
 </h3>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/codebook.html">codebook</a></span><span class="op">(</span><span class="va">lifeexp</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 6 x 5</span></span>
-<span><span class="co">#&gt;   variable  label                    type             n unique</span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;                    &lt;chr&gt;        &lt;int&gt;  &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1 region    Region                   double+label    68      3</span></span>
-<span><span class="co">#&gt; 2 country   Country                  character       68     68</span></span>
-<span><span class="co">#&gt; 3 popgrowth Avg. annual % growth     double          68     32</span></span>
-<span><span class="co">#&gt; 4 lexp      Life expectancy at birth double          68     20</span></span>
-<span><span class="co">#&gt; 5 gnppc     GNP per capita           double          67     64</span></span>
-<span><span class="co">#&gt; 6 safewater Safe water               double          54     32</span></span></code></pre></div>
+<span><span class="co">#&gt; # A tibble: 6 x 7</span></span>
+<span><span class="co">#&gt;   variable  label                    type             n miss_n miss_pct unique</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;                    &lt;chr&gt;        &lt;int&gt;  &lt;int&gt;    &lt;dbl&gt;  &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1 region    Region                   double+label    68      0     0         3</span></span>
+<span><span class="co">#&gt; 2 country   Country                  character       68      0     0        68</span></span>
+<span><span class="co">#&gt; 3 popgrowth Avg. annual % growth     double          68      0     0        32</span></span>
+<span><span class="co">#&gt; 4 lexp      Life expectancy at birth double          68      0     0        20</span></span>
+<span><span class="co">#&gt; 5 gnppc     GNP per capita           double          67      1     1.47     64</span></span>
+<span><span class="co">#&gt; 6 safewater Safe water               double          54     14    20.6      32</span></span></code></pre></div>
+<p><code><a href="reference/codebook.html">codebook()</a></code> includes missing counts and percentages. Use <code>profile_data(lifeexp)</code> for a summary tailored to each column’s type.</p>
 </div>
 <div class="section level3">
 <h3 id="summ-summary-statistics">summ(): summary statistics<a class="anchor" aria-label="anchor" href="#summ-summary-statistics"></a>
@@ -219,6 +221,8 @@
 <span><span class="co">#&gt; 20    79     6    8.82 100     8.82    100   </span></span>
 <span><span class="co">#&gt; # ... 10 rows omitted between displayed positions; use print(x, n = Inf) to</span></span>
 <span><span class="co">#&gt; # show all rows.</span></span></code></pre></div>
+<p>For row percentages use <code>fre2(lifeexp_tab, region, lexp_70, .pct = "row")</code>. Use <code>.drop = FALSE</code> to retain unused categories, or <code>.fisher = TRUE</code> for an exact test on a two-by-two table. For select-all questions, <code>mrtab(d, q1:q5)</code> reports percentages of respondents and of selections. Its default denominator counts people who selected at least one option. Use <code>.include = TRUE</code> to count people who answered but selected none.</p>
+<p><code><a href="reference/tab.html">tab()</a></code> and <code><a href="reference/tab.html">tab2()</a></code> include missing responses, as in Stata’s <code>tabulate, missing</code>. Set <code>.missing = FALSE</code> for a complete-case table. Frequency weights must be integers. Zero weights exclude observations. <code><a href="reference/summ.html">summ()</a></code> reports raw median absolute deviation, as in <code>egen mad()</code>.</p>
 </div>
 </div>
 <div class="section level2">

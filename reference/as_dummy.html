@@ -17,7 +17,7 @@ each selected variable, immediately after its source variable.
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,7 @@ each selected variable, immediately after its source variable.
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -48,7 +49,7 @@ each selected variable, immediately after its source variable.
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Create indicator (dummy) variables</h1>
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/R/as_dummy.R" class="external-link"><code>R/as_dummy.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/R/as_dummy.R" class="external-link"><code>R/as_dummy.R</code></a></small>
       <div class="d-none name"><code>as_dummy.Rd</code></div>
     </div>
 
@@ -110,7 +111,8 @@ labelled vectors, <code>.names = "value"</code> uses the codes, such as <code>re
 <code>.names = "label"</code> uses value labels, such as <code>region_Europe &amp; C. Asia</code>.
 Label text is used as is, so names may require backticks when referenced.
 Naming does not change the categories or the indicators' label attributes.
-Missing values include tagged and SPSS user-missing values. A selected
+Missing values include empty strings, tagged missing values and SPSS
+user-missing codes. A selected
 column with no observed categories adds no indicators. New names must
 not collide with retained columns; source names may be reused when
 <code>.remove = TRUE</code>. Grouping keys cannot be removed. A positive-row data.table

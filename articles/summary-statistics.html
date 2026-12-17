@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul>
 </li>
@@ -66,7 +67,7 @@
       <h1>Summarise measurements</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/vignettes/summary-statistics.Rmd" class="external-link"><code>vignettes/summary-statistics.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/vignettes/summary-statistics.Rmd" class="external-link"><code>vignettes/summary-statistics.Rmd</code></a></small>
       <div class="d-none name"><code>summary-statistics.Rmd</code></div>
     </div>
 
@@ -215,8 +216,9 @@ participant’s measurement visible as a separate group:</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> Hilltop   dbl       5   7  </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> Riverside dbl       5   5.6</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> <span style="color: #BB0000;">NA</span>        dbl       1   7</span></span></code></pre></div>
-<p>Use <code>.missing = FALSE</code> to exclude missing <strong>grouping
-keys</strong>:</p>
+<p>Both functions retain missing <strong>grouping keys</strong> by
+default. Use <code>.missing = FALSE</code> to exclude them, as in
+Stata’s <code>tabstat, by()</code>.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">unknown_centre</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/summ.html">summ</a></span><span class="op">(</span><span class="va">score</span>, .by <span class="op">=</span> <span class="va">centre</span>, .missing <span class="op">=</span> <span class="cn">FALSE</span>, .stat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"n"</span>, <span class="st">"mean"</span><span class="op">)</span><span class="op">)</span></span>
@@ -286,9 +288,9 @@ count and sample SD:</p>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> dbl       3   4.4  3.92</span></span></code></pre></div>
 <p>The mean agrees, but <code>n</code> is now three. Weights must be
-finite and nonnegative; missing weights exclude rows with a message.
-These are descriptive weighting rules, not design-based standard errors
-for a complex survey.</p>
+finite and nonnegative; zero and missing weights exclude rows. Frequency
+weights must be integers. These are descriptive weighting rules, not
+design-based standard errors for a complex survey.</p>
 </div>
 <div class="section level2">
 <h2 id="choose-a-convenient-return-form">Choose a convenient return form<a class="anchor" aria-label="anchor" href="#choose-a-convenient-return-form"></a>
@@ -317,12 +319,19 @@ guide</a> for calendar spread units and container preservation.</p>
 Labelled numeric variables use their codes; factors use level codes and
 produce a message. Select meaningful measurements instead of averaging
 category codes. Entirely missing columns still warn and remain with
-<code>n = 0</code> and <code>NA</code> statistics, including
-<code>sum</code>; <code>.drop_empty = TRUE</code> omits those rows.</p>
+<code>n = 0</code> and <code>sum = 0</code>. Use
+<code>.drop_empty = TRUE</code> to omit those rows. The median absolute
+deviation is the raw median of absolute deviations from the median, as
+in Stata’s <code>egen mad()</code>. Multiply by 1.4826 to obtain the
+default unweighted R scaling.</p>
 </div>
 <div class="section level2">
 <h2 id="look-at-relationships-next">Look at relationships next<a class="anchor" aria-label="anchor" href="#look-at-relationships-next"></a>
 </h2>
+<p>For sparse binary pairs, a fitted Spearman beta distribution can have
+undefined tails. StataNow 19.5 reports p = 1 in that case. tidystata
+returns the same result with a warning. Check the permutation
+distribution before interpreting a test on sparse or constant ranks.</p>
 <p>Do income and the two assessment items move together?
 <code><a href="../reference/corr.html">corr()</a></code> uses one common complete sample across all selected
 columns:</p>
@@ -352,6 +361,30 @@ default, with <code>.pairwise = TRUE</code> for pairwise samples. The
 tiny survey illustrates the interfaces, not evidence about programme
 effects. See the <a href="https://socimh.github.io/tidystata/reference/corr.html">correlation
 reference</a> for additional options.</p>
+</div>
+<div class="section level2">
+<h2 id="use-additional-threads-for-large-datasets">Use additional threads for large datasets<a class="anchor" aria-label="anchor" href="#use-additional-threads-for-large-datasets"></a>
+</h2>
+<p>tidystata uses one thread by default. For large surveys, try a whole
+number from 2 through 6 as a maximum. Save the previous setting so you
+can restore it.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">previous</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>tidystata.threads <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/summ.html">summ</a></span><span class="op">(</span><span class="va">survey</span>, <span class="va">income</span>, .by <span class="op">=</span> <span class="va">centre</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/corr.html">corr</a></span><span class="op">(</span><span class="va">survey</span>, <span class="va">income</span>, <span class="va">score1</span>, <span class="va">score2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">previous</span><span class="op">)</span></span></code></pre></div>
+<p>On builds with OpenMP, <code><a href="../reference/profile_data.html">profile_data()</a></code> and
+<code><a href="../reference/codebook.html">codebook()</a></code> can also process ordinary integer columns in
+parallel for wide surveys with at least 256 columns and up to 4,096
+rows. Labelled items and dates keep their class-specific handling.</p>
+<p>On builds with OpenMP, eligible unweighted summaries with compact
+integer group codes and listwise Pearson correlations can use additional
+threads from 100,000 rows. The small examples here run serially.
+Independent groups and correlation pairs retain the original observation
+order. Actual speedups depend on group sizes, the number of variables
+and the available cores. Builds without OpenMP, unsupported settings and
+other calculations use one thread. Keep the default when running several
+R jobs at once.</p>
 <p>Return to <a href="inspect-and-prepare.html">data preparation</a> to
 build measurements, or use <a href="tabulation.html">category tables</a>
 for responses that are categories.</p>

@@ -12,6 +12,9 @@
 - [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md)
   : Inspect a dataset's codebook
 
+- [`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md)
+  : Profile mixed columns without treating categories as measurements
+
 - [`browse()`](https://socimh.github.io/tidystata/reference/browse.md) :
 
   Browse columns like Stata's `browse` command
@@ -112,6 +115,8 @@
   [`fre()`](https://socimh.github.io/tidystata/reference/tab.md)
   [`fre1()`](https://socimh.github.io/tidystata/reference/tab.md) :
   Frequency tables and cross-tabulations
+- [`mrtab()`](https://socimh.github.io/tidystata/reference/mrtab.md) :
+  Tabulate multiple-response indicators
 - [`summ()`](https://socimh.github.io/tidystata/reference/summ.md)
   [`tabstat()`](https://socimh.github.io/tidystata/reference/summ.md) :
   Summary statistics

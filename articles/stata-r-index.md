@@ -1474,6 +1474,8 @@ examples; this is not an installation list.
 ## srvyr
 
 - `as_survey_design()` — Declare a survey design
+- `interact()` — Combine survey categories for joint proportions Stata:
+  `svy: tabulate`
 - `survey_mean()` — Survey-weighted mean
 - `survey_prop()` — Survey-weighted proportion
 - `survey_quantile()` — Survey-weighted quantiles Stata: `epctile`
@@ -2112,6 +2114,8 @@ examples; this is not an installation list.
   allows missing keys and empty strings
 - [`misstable()`](https://socimh.github.io/tidystata/reference/misstable.md)
   — Missing values per variable, or missing-value patterns
+- [`mrtab()`](https://socimh.github.io/tidystata/reference/mrtab.md) —
+  Tabulate multiple choices by respondent and by response
 - [`mvdecode()`](https://socimh.github.io/tidystata/reference/na_conversion.md)
   — Turn given codes into missing values
 - [`mvencode()`](https://socimh.github.io/tidystata/reference/na_conversion.md)
@@ -2140,6 +2144,8 @@ examples; this is not an installation list.
   — Print approximately evenly spaced rows once without separator rows;
   return the complete input invisibly without changing preview
   preferences
+- [`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md)
+  — Summarize each variable by type with observed and missing counts
 - [`pwcorr()`](https://socimh.github.io/tidystata/reference/corr.md) —
   Pearson or Spearman correlations with pairwise samples by default;
   .listwise keeps p-values on one common sample; optional Bonferroni or

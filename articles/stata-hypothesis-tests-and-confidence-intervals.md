@@ -914,7 +914,7 @@ R `tidystata`
 
 ``` r
 
-tidystata::tab2(data, g, b, .chi2 = TRUE)
+tidystata::tab2(data, g, b, .chi2 = TRUE, .missing = FALSE)
 ```
 
 [Differs from

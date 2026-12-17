@@ -135,7 +135,7 @@ articles demonstrate the denominators.
 ## Handle empty and all-missing measurements
 
 An empty input and an all-missing measurement have no observed values.
-They retain `n = 0` and undefined statistics, including `sum = NA`:
+They retain `n = 0`, `sum = 0` and an undefined mean.
 
 ``` r
 
@@ -145,12 +145,11 @@ survey |>
 #> # A tibble: 1 × 4
 #>   type      n   sum  mean
 #>   <chr> <int> <dbl> <dbl>
-#> 1 dbl       0    NA    NA
+#> 1 dbl       0     0    NA
 ```
 
-Entirely missing summary columns emit a warning. A row sum follows a
-different convention: adding no observed items gives zero. A row mean
-stays missing.
+Entirely missing summary columns emit a warning. Row sums also give zero
+when no items are observed. A row mean stays missing.
 
 ``` r
 
@@ -200,8 +199,14 @@ imported |> fre(answer)
 #> 7 Total             4     100    NA    NA        NA
 ```
 
-Tabulations recognise ordinary, tagged and SPSS user-missing values as
-missing. Numeric summaries exclude them from calculations.
+Tables include empty strings, ordinary, tagged and SPSS missing values
+as missing categories. Distinct Stata tags form separate categories. Use
+`.missing = FALSE` to exclude missing responses. When including missing
+categories in a Stata comparison, convert R’s `NaN` values to ordinary
+`NA_real_` first. Stata data files store both as ordinary missing, and
+counting them separately can change an association test. For a numeric
+vector `x`, `x[is.nan(x)] <- NA_real_` keeps Stata’s tagged missing
+values separate. Numeric summaries exclude them from calculations.
 [`decode()`](https://socimh.github.io/tidystata/reference/type_conversion.md)
 reads value labels, but does not itself turn every labelled refusal into
 ordinary `NA`. For calculations outside haven-aware functions,

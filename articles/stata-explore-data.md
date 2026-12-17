@@ -1206,7 +1206,7 @@ R `tidystata`
 
 ``` r
 
-tab1(data, x1, x2, x3)
+tab1(data, x1, x2, x3, .missing = FALSE)
 ```
 
 [Differs from
@@ -1232,7 +1232,7 @@ R `tidystata`
 
 ``` r
 
-tab2(data, x1, x2)
+tab2(data, x1, x2, .missing = FALSE)
 ```
 
 [Differs from
@@ -1302,7 +1302,7 @@ R `tidystata`
 
 ``` r
 
-tabstat(data, x1, x2, .by = group, .stat = c("mean", "sd"))
+tabstat(data, x1, x2, .by = group, .stat = c("mean", "sd"), .missing = FALSE)
 ```
 
 [Differs from
@@ -1328,7 +1328,7 @@ R `tidystata`
 
 ``` r
 
-tab(data, x)
+tab(data, x, .missing = FALSE)
 ```
 
 [Differs from
@@ -1351,7 +1351,7 @@ R `tidystata`
 
 ``` r
 
-tab2(data, x1, x2)
+tab2(data, x1, x2, .missing = FALSE)
 ```
 
 [Differs from
@@ -1380,7 +1380,7 @@ R `tidystata`
 
 ``` r
 
-tab(data, x, .by = g)
+tab(data, x, .by = g, .missing = FALSE)
 ```
 
 [Differs from
@@ -1403,7 +1403,7 @@ R `tidystata`
 
 ``` r
 
-tab(data, x, .wt = w, .wt_type = "analytic")
+tab(data, x, .wt = w, .wt_type = "analytic", .missing = FALSE)
 ```
 
 [Differs from
@@ -1426,7 +1426,7 @@ R `tidystata`
 
 ``` r
 
-tab(data, x, .wt = n)
+tab(data, x, .wt = n, .missing = FALSE)
 ```
 
 [Differs from
@@ -1470,7 +1470,7 @@ R `tidystata`
 
 ``` r
 
-summ(data, y, .by = x)
+summ(data, y, .by = x, .missing = FALSE)
 ```
 
 [Differs from
@@ -1494,16 +1494,13 @@ R `tidystata`
 
 ``` r
 
-tab2(dplyr::filter(data, !is.na(x1), !is.na(x2)), x1, x2, .chi2 = TRUE)
+tab2(data, x1, x2, .chi2 = TRUE, .missing = FALSE)
 ```
 
 [Differs from
 Stata](https://socimh.github.io/tidystata/articles/coming-from-stata.html#example-labels)
-Filter missing values on both variables for plain Stata tabulate, chi2.
-tab2 otherwise includes its displayed missing categories in the Pearson
-test. tidystata retains missing categories by default; Stata tabulate
-excludes them unless missing is specified. Use .missing = FALSE to match
-Stata.
+The table and Pearson test use the same observations. Keep .missing =
+FALSE for Stata's complete-case sample.
 
 [Stata reference](https://www.stata.com/manuals/rtabulatetwoway.pdf) ·
 [R reference](https://socimh.github.io/tidystata/reference/)

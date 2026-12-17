@@ -37,7 +37,7 @@ and displaying row-category labels. Column headers retain category codes.
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,6 +53,7 @@ and displaying row-category labels. Column headers retain category codes.
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -68,7 +69,7 @@ and displaying row-category labels. Column headers retain category codes.
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Frequency tables and cross-tabulations</h1>
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/R/tab.R" class="external-link"><code>R/tab.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/R/tab.R" class="external-link"><code>R/tab.R</code></a></small>
       <div class="d-none name"><code>tab.Rd</code></div>
     </div>
 
@@ -98,7 +99,9 @@ and displaying row-category labels. Column headers retain category codes.</p></l
 <span>  .group_order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"keys"</span>, <span class="st">"frequency"</span><span class="op">)</span>,</span>
 <span>  .total <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  .wt <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  .wt_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"frequency"</span>, <span class="st">"analytic"</span><span class="op">)</span></span>
+<span>  .wt_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"frequency"</span>, <span class="st">"analytic"</span><span class="op">)</span>,</span>
+<span>  .drop <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  .missing <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">tab1</span><span class="op">(</span></span>
@@ -110,7 +113,9 @@ and displaying row-category labels. Column headers retain category codes.</p></l
 <span>  .group_order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"keys"</span>, <span class="st">"frequency"</span><span class="op">)</span>,</span>
 <span>  .total <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  .wt <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  .wt_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"frequency"</span>, <span class="st">"analytic"</span><span class="op">)</span></span>
+<span>  .wt_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"frequency"</span>, <span class="st">"analytic"</span><span class="op">)</span>,</span>
+<span>  .drop <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  .missing <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">tab2</span><span class="op">(</span></span>
@@ -122,7 +127,11 @@ and displaying row-category labels. Column headers retain category codes.</p></l
 <span>  .type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"tibble"</span>, <span class="st">"flextable"</span><span class="op">)</span>,</span>
 <span>  .wt <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  .wt_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"frequency"</span>, <span class="st">"analytic"</span><span class="op">)</span>,</span>
-<span>  .chi2 <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  .chi2 <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  .pct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"row"</span>, <span class="st">"column"</span>, <span class="st">"overall"</span><span class="op">)</span>,</span>
+<span>  .drop <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  .fisher <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  .missing <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">fre2</span><span class="op">(</span></span>
@@ -133,7 +142,11 @@ and displaying row-category labels. Column headers retain category codes.</p></l
 <span>  .type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"tibble"</span>, <span class="st">"flextable"</span><span class="op">)</span>,</span>
 <span>  .wt <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  .wt_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"frequency"</span>, <span class="st">"analytic"</span><span class="op">)</span>,</span>
-<span>  .chi2 <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  .chi2 <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  .pct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"row"</span>, <span class="st">"column"</span>, <span class="st">"overall"</span><span class="op">)</span>,</span>
+<span>  .drop <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  .fisher <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  .missing <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">fre</span><span class="op">(</span></span>
@@ -144,7 +157,9 @@ and displaying row-category labels. Column headers retain category codes.</p></l
 <span>  .type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"tibble"</span>, <span class="st">"flextable"</span><span class="op">)</span>,</span>
 <span>  .group_order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"keys"</span>, <span class="st">"frequency"</span><span class="op">)</span>,</span>
 <span>  .wt <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  .wt_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"frequency"</span>, <span class="st">"analytic"</span><span class="op">)</span></span>
+<span>  .wt_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"frequency"</span>, <span class="st">"analytic"</span><span class="op">)</span>,</span>
+<span>  .drop <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  .missing <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">fre1</span><span class="op">(</span></span>
@@ -155,7 +170,9 @@ and displaying row-category labels. Column headers retain category codes.</p></l
 <span>  .type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"list"</span>, <span class="st">"tibble"</span>, <span class="st">"flextable"</span><span class="op">)</span>,</span>
 <span>  .group_order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"keys"</span>, <span class="st">"frequency"</span><span class="op">)</span>,</span>
 <span>  .wt <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  .wt_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"frequency"</span>, <span class="st">"analytic"</span><span class="op">)</span></span>
+<span>  .wt_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"frequency"</span>, <span class="st">"analytic"</span><span class="op">)</span>,</span>
+<span>  .drop <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  .missing <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -206,14 +223,28 @@ function. Defaults to <code>FALSE</code> for <code>tab()</code>, <code>tab1()</c
 
 
 <dt id="arg--wt">.wt<a class="anchor" aria-label="anchor" href="#arg--wt"></a></dt>
-<dd><p>Optional numeric weights, given as a column or one value per
-row. Missing weights exclude rows; negative weights are invalid.</p></dd>
+<dd><p>Optional numeric column or one weight per input row. Zero and
+missing weights exclude rows. Negative weights are invalid.</p></dd>
 
 
 <dt id="arg--wt-type">.wt_type<a class="anchor" aria-label="anchor" href="#arg--wt-type"></a></dt>
 <dd><p><code>"frequency"</code> (default) or <code>"analytic"</code>. Frequency weights
 are summed as counts; analytic weights are normalized within groups.
 See Details for the formulas.</p></dd>
+
+
+<dt id="arg--drop">.drop<a class="anchor" aria-label="anchor" href="#arg--drop"></a></dt>
+<dd><p>Keep only observed categories by default. Set to <code>FALSE</code>
+to include unused factor levels and declared haven value labels with
+zero counts. Within observed groups, declared axes cross with observed
+combinations of other keys. Missing codes only appear when observed.
+Expansion is limited to one million cells per expanded table.</p></dd>
+
+
+<dt id="arg--missing">.missing<a class="anchor" aria-label="anchor" href="#arg--missing"></a></dt>
+<dd><p>Include missing measured categories in counts, percentages
+and tests, like Stata's <code>tabulate, missing</code>. Defaults to <code>TRUE</code>. Each
+variable or pair uses its own sample. Group keys are kept separately.</p></dd>
 
 
 <dt id="arg--type">.type<a class="anchor" aria-label="anchor" href="#arg--type"></a></dt>
@@ -239,6 +270,21 @@ cross-tabulation. Defaults to <code>FALSE</code>.</p></dd>
 <dd><p>If <code>TRUE</code>, report Pearson's chi-square test and Cramer's V for
 cross-tabulations. Analytic weights are not supported for this test.</p></dd>
 
+
+<dt id="arg--pct">.pct<a class="anchor" aria-label="anchor" href="#arg--pct"></a></dt>
+<dd><p>For wide tables, return counts (<code>"none"</code>, the default) or
+numeric percentages of the displayed <code>"row"</code>, <code>"column"</code>, or <code>"overall"</code>
+table total, on a 0–100 scale.</p></dd>
+
+
+<dt id="arg--fisher">.fisher<a class="anchor" aria-label="anchor" href="#arg--fisher"></a></dt>
+<dd><p>Report a two-sided Fisher exact test. After removing
+zero margins, each table must be 2 by 2. Use unweighted data or whole
+frequency weights. As for <code>.chi2</code>, visible missing categories count.
+Stata also supports exact tests of larger tables.
+The <code>"fisher"</code> attribute contains <code>p_value</code>, the conditional <code>odds_ratio</code>
+and 95% limits <code>conf_low</code> and <code>conf_high</code>. Flextables use a footer.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -250,11 +296,11 @@ Each contains a <code>value</code> column and the same five statistics. Use
 <code>.type = "tibble"</code> to combine them, adding a <code>variable</code> column.</p></li>
 <li><p><code>tab2()</code> and <code>fre2()</code> return wide cross-tabulations: rows represent
 categories of one variable, columns represent categories of the other,
-and cells contain counts. <code>fre2()</code> adds marginal totals. Multiple pairs
+and cells contain counts by default. <code>fre2()</code> adds margins. Multiple pairs
 or explicit <code>.by</code> groups produce lists of tables.</p></li>
 </ul><p>For two selected variables, <code>tab()</code> and <code>tab2()</code> represent the same joint
 frequencies in different layouts: <code>tab()</code> provides a long table with
-percentages, whereas <code>tab2()</code> shows cell counts in a two-way table. With
+percentages, whereas <code>tab2()</code> defaults to a wide count table. With
 three or more variables, <code>tab()</code> counts their joint combinations, while
 <code>tab2()</code> produces a separate table for each variable pair.</p>
 <p>Results are ungrouped and retain the input table class where supported.
@@ -267,51 +313,64 @@ Flextables display these results in a footer instead.</p>
     <p><strong>Counts and percentages</strong></p>
 <p><code>tab()</code>, <code>tab1()</code>, <code>fre()</code> and <code>fre1()</code> report the five statistics below.
 Within each group, <code>n_i</code> counts category (or combination) <code>i</code>, <code>N</code> counts
-all observations, and <code>N_valid</code> counts those complete on every measured
+included observations, and <code>N_valid</code> counts those complete on every measured
 variable. All percentages
 are on a <strong>0–100 scale</strong>.</p><ul><li><p><code>n</code>: Number of observations in the category, or sum of weights if weighted.</p></li>
-<li><p><code>percent</code>: Percentage of all observations, <code>100 * n_i / N</code>, <strong>including</strong>
-missing measured values in the denominator.</p></li>
+<li><p><code>percent</code>: Percentage of included observations, <code>100 * n_i / N</code>.</p></li>
 <li><p><code>cum</code>: Cumulative <code>percent</code>, summed in the displayed category order.</p></li>
 <li><p><code>valid</code>: Percentage of complete observations, <code>100 * n_i / N_valid</code>.
 This is <code>NA</code> for categories with missing measured values.</p></li>
 <li><p><code>valid_cum</code>: Cumulative <code>valid</code>, in displayed order, omitting missing
 measured categories.</p></li>
-</ul><p><code>percent</code> uses Stata's <code>tabulate, missing</code> denominator; <code>valid</code> uses the
-denominator from <code>tabulate</code> without <code>missing</code>. Missing grouping keys do
-not make otherwise complete measured values invalid.</p>
+</ul><p>By default, <code>percent</code> includes missing responses and <code>valid</code> uses complete
+observations. With <code>.missing = FALSE</code>, both use the complete sample.
+Missing grouping keys remain ordinary groups.</p>
 <p><strong>Missing values and category order</strong></p>
-<p>Missing measured values are kept as categories and shown last. Missingness
-includes <code>NA</code>, <code>NaN</code>, tagged missing values, and SPSS user-missing codes or
-ranges; empty strings are observed values. Factors follow their level order;
+<p>Missingness includes <code>NA</code>, <code>NaN</code>, empty strings, tagged missing values and
+SPSS user-missing codes or ranges. When included, Stata's extended missing
+codes form distinct categories. R also tabulates <code>NaN</code> separately from
+ordinary <code>NA</code>. A Stata file stores both as ordinary missing. For a
+comparison that includes missing categories, map <code>NaN</code> to <code>NA_real_</code>
+with <code>x[is.nan(x)] &lt;- NA_real_</code> on the numeric columns before tabulating.
+This preserves tagged missing values. Factors follow their level order. All
 other categories are sorted by value unless <code>.desc</code> requests frequency
 order. List-column elements are counted as complete values, not flattened.</p>
 <p><strong>Weighted counts and percentages</strong></p>
 <p>With weight <code>w_j</code> for observation <code>j</code>:</p><ul><li><p><strong>Frequency weights</strong> (<code>.wt_type = "frequency"</code>): Category counts are
-<code>n_i = sum(w_j)</code> over observations in that category. Weights need not be
-integers.</p></li>
+<code>n_i = sum(w_j)</code> over observations in that category. Weights must be integers.</p></li>
 <li><p><strong>Analytic weights</strong> (<code>.wt_type = "analytic"</code>): Weights are rescaled
 within each group to sum to its number of rows. Category counts sum the
 rescaled weights, so the overall count stays on the sample-size scale.</p></li>
 <li><p><strong>Percentages:</strong> Both weight types give the same percentages because the
 normalization factor cancels in each group. Cumulative and valid
 percentages use the corresponding weighted counts and denominators.</p></li>
-</ul><p>Rows with missing weights are excluded; negative weights are not allowed.
+</ul><p>Only positive weights enter the table.
 If <code>...</code> is omitted, the weight column is not itself tabulated.</p>
 <p><strong>Totals and value labels</strong></p>
 <p><code>fre()</code> and <code>fre1()</code> append a <code>"Total"</code> row within each group and may add
-<code>"Valid Total"</code> and <code>"Missing Total"</code> subtotals. <code>fre2()</code> adds a marginal
-total row and column. <code>fre()</code> and <code>fre1()</code> display value labels; <code>fre2()</code>
-displays row-category labels but keeps column headers based on category
-codes. <code>tab()</code> and <code>tab1()</code> retain underlying category codes and types. Totals
+<code>"Valid Total"</code> and <code>"Missing Total"</code> subtotals. Empty strings can appear
+above <code>"Valid Total"</code> to keep the category order. They contribute to missing
+counts, including <code>"Missing Total"</code> when it is shown. <code>fre2()</code> adds a
+marginal total row and column. <code>fre()</code> and <code>fre1()</code> display value labels.
+<code>fre2()</code> displays row-category labels and uses category codes for column
+headers. <code>tab()</code> and <code>tab1()</code> retain underlying category codes and types. Totals
 may convert a category column to character or introduce a <code>total</code> label column.
-Distinct category codes remain separate even if their labels coincide.</p>
+Distinct category codes remain separate even if their labels coincide.
+When a column contains the text <code>"NA"</code>, cross-tabs use <code>"&lt;missing&gt;"</code>
+for ordinary missing values, with a numeric suffix if needed.
+Stacked frequency tables display tags such as <code>.a</code> when values are
+converted to text.</p>
 <p><strong>Cross-tabulations and association tests</strong></p>
-<p><code>tab2()</code> and <code>fre2()</code> report cell counts rather than the five percentages
-listed above. With <code>.chi2 = TRUE</code>, Pearson's chi-square test uses the
-displayed categories, including missing ones. Filter missing categories
-beforehand if they should not contribute to the test. Empty rows and
-columns are excluded from the calculation.</p>
+<p>For each pair and group, <code>.pct</code> divides counts (weighted when requested)
+by the corresponding total after <code>.flip</code> and sample selection.
+Zero denominators give <code>NA</code>. With margins, row percentages show the overall
+column distribution in the bottom row. Column percentages show the overall
+row distribution in the last column. Overall percentages use the grand
+total throughout. Tests always use counts before adding margins.</p>
+<p>With <code>.chi2 = TRUE</code>, Pearson's chi-square test uses the
+displayed categories. Empty rows and columns are excluded from the
+calculation. Both tests report when they include missing categories.
+Use <code>.missing = FALSE</code> for a complete-case table and test.</p>
 <p>Let <code>O_ij</code> be an observed cell count, <code>E_ij</code> its expected count under
 independence, <code>r</code> the number of nonempty rows, <code>c</code> the number of nonempty
 columns, and <code>N</code> the total count:</p><ul><li><p><strong>Expected counts:</strong> <code>E_ij = row_total_i * column_total_j / N</code>.</p></li>
@@ -330,6 +389,11 @@ reserved names such as <code>"total"</code> may require recoding.</p>
 <p>Named expressions in <code>...</code> are evaluated before grouping. Use grouped
 <code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">dplyr::mutate()</a></code> first for group-specific computations. Names that conflict
 with output columns are renamed in the result; the input is unchanged.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p>Other tabulation functions:
+<code><a href="mrtab.html">mrtab()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -393,6 +457,15 @@ with output columns are renamed in the result; the input is unchanged.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> South America          3      7    10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> total                 21     47    68</span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="fu">fre2</span><span class="op">(</span><span class="va">lifeexp</span>, <span class="va">region</span>, high <span class="op">=</span> <span class="va">lexp</span> <span class="op">&gt;=</span> <span class="fl">70</span>, .pct <span class="op">=</span> <span class="st">"row"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 4 × 4</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   `region \\ high` `FALSE` `TRUE` total</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> Europe &amp; C. Asia    27.3   72.7   100</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> North America       42.9   57.1   100</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> South America       30     70     100</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> total               30.9   69.1   100</span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Frequencies within groups</span></span></span>
 <span class="r-in"><span><span class="fu">tab</span><span class="op">(</span><span class="va">lifeexp</span>, high <span class="op">=</span> <span class="va">lexp</span> <span class="op">&gt;=</span> <span class="fl">70</span>, .by <span class="op">=</span> <span class="va">region</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 7</span></span>
@@ -441,6 +514,20 @@ with output columns are renamed in the result; the input is unchanged.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   statistic    df p_value cramers_v     n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>      1.21     2   0.545     0.134    68</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">trial</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>arm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, each <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, yes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">tab2</span><span class="op">(</span><span class="va">trial</span>, <span class="va">arm</span>, <span class="va">yes</span>, .fisher <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Fisher's exact p = 0.4857   Odds ratio = 0.156 (95% CI 0.001608 to 4.723)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   arm \\ yes 0 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1          1 1 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          2 3 1</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="fu">tab</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"a"</span><span class="op">)</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span><span class="op">)</span>, .drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 6</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   value     n percent   cum valid valid_cum</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> a         2     100   100   100       100</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> b         0       0   100     0       100</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Frequency weights</span></span></span>
 <span class="r-in"><span><span class="va">survey</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>response <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"yes"</span>, <span class="st">"no"</span>, <span class="st">"yes"</span><span class="op">)</span>, w <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></span>

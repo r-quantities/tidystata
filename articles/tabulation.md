@@ -40,10 +40,17 @@ survey |> tab(satisfied)
 #> 1 No            3    25    25      30        30
 #> 2 Yes           7    58.3  83.3    70       100
 #> 3 NA            2    16.7 100      NA        NA
+survey |> tab(satisfied, .missing = FALSE)
+#> # A tibble: 2 × 6
+#>   satisfied     n percent   cum valid valid_cum
+#>   <chr>     <int>   <dbl> <dbl> <dbl>     <dbl>
+#> 1 No            3      30    30    30        30
+#> 2 Yes           7      70   100    70       100
 ```
 
-Seven participants said yes, three said no, and two did not answer. Read
-the columns in terms of the question you want to answer:
+Seven participants said yes, three said no, and two did not answer. The
+first table includes missing responses, as in Stata’s
+`tabulate, missing`. The second uses only the ten observed answers.
 
 | Column | Question |
 |----|----|
@@ -108,12 +115,36 @@ survey |> tab1(centre, satisfied, .type = "tibble")
 Each variable has its own denominator. The default instead returns a
 named list, convenient when the tables will be used separately.
 
+### How many people selected each option?
+
+For questions allowing several answers, store each option as a binary
+column. Two of three people walk, contributing two of the four
+selections. The denominator counts people selecting at least one item.
+To include respondents with observed items but no selections, use
+`.include = TRUE`.
+
+``` r
+
+travel <- data.frame(bus = c(1, 1, 0), walk = c(1, 0, 1))
+mrtab(travel, bus:walk)
+#>   variable n respondents responses respondent_pct response_pct miss_n
+#> 1      bus 2           3         4       66.66667           50      0
+#> 2     walk 2           3         4       66.66667           50      0
+```
+
+For a single-choice factor,
+[`tab()`](https://socimh.github.io/tidystata/reference/tab.md) and its
+relatives accept `.drop = FALSE` to keep declared but unobserved
+categories with zero counts. For a sparse two-by-two table, use
+`tab2(travel, bus, walk, .fisher = TRUE)`. The exact test removes zero
+margins. If missing categories make the table larger than 2×2, use
+`.missing = FALSE` for a complete-case test.
+
 ### How do the centres compare side by side?
 
 [`tab2()`](https://socimh.github.io/tidystata/reference/tab.md) puts the
-second variable’s categories in columns. Cells contain counts, rather
-than the percentages from
-[`tab()`](https://socimh.github.io/tidystata/reference/tab.md):
+second variable’s categories in columns. Cells contain counts by
+default.
 
 ``` r
 
@@ -123,6 +154,27 @@ survey |> tab2(centre, satisfied)
 #>   <chr>                 <int> <int> <int>
 #> 1 Hilltop                   2     3     1
 #> 2 Riverside                 1     4     1
+```
+
+With `.chi2 = TRUE`, missing responses form a category in the test by
+default. To compare only participants who answered, use
+`tab2(survey, centre, satisfied, .chi2 = TRUE, .missing = FALSE)`.
+
+To compare satisfaction within each centre, use row percentages. Each
+row includes missing responses. The bottom row gives the distribution
+across all centres. Use `.pct = "column"` to compare centres within each
+response or `.pct = "overall"` for each cell’s share of all
+observations.
+
+``` r
+
+survey |> fre2(centre, satisfied, .pct = "row")
+#> # A tibble: 3 × 5
+#>   `centre \\ satisfied`    No   Yes  `NA` total
+#>   <chr>                 <dbl> <dbl> <dbl> <dbl>
+#> 1 Hilltop                33.3  50    16.7   100
+#> 2 Riverside              16.7  66.7  16.7   100
+#> 3 total                  25    58.3  16.7   100
 ```
 
 With more than two selected variables,
@@ -265,8 +317,7 @@ survey |>
 Filtering here keeps the percentages already calculated. To change a
 denominator, filter the source observations **before** calling
 [`tab()`](https://socimh.github.io/tidystata/reference/tab.md). Empty
-strings count as observed answers, so clean blank text first if it means
-nonresponse.
+strings count as missing. A string containing spaces is observed.
 
 ## Count a file that already contains frequencies
 
@@ -291,26 +342,28 @@ register |> tab(satisfied, .wt = people)
 #> 3 NA            2    16.7 100      NA        NA
 ```
 
-This reproduces the individual-level table. Frequency weights sum to the
-reported counts. Analytic weights (`.wt_type = "analytic"`) instead
-rescale weights within each group to its number of rows; their
-percentages agree, but their counts have a different interpretation.
-Missing weights exclude rows, and negative weights are invalid. These
-options do not account for a complex survey design.
+This reproduces the individual-level table. Whole-number frequency
+weights sum to the reported counts. Analytic weights
+(`.wt_type = "analytic"`) instead rescale weights within each group to
+its number of rows; their percentages agree, but their counts have a
+different interpretation. Zero and missing weights exclude rows, and
+negative weights are invalid. These options do not account for a complex
+survey design.
 
 ## Association tests and longer tables
 
 For an association test, `.chi2 = TRUE` adds Pearson’s chi-square and
-Cramer’s V. Remove missing answers first when nonresponse should not
-enter the test:
+Cramer’s V. The test uses the displayed counts and reports when it
+includes missing categories. Use `.missing = FALSE` for a complete-case
+table and test.
 
 ``` r
 
 association <- survey |>
-  filter(!is.na(satisfied)) |>
   tab2(centre, satisfied, .chi2 = TRUE)
-#> Pearson chi2(1) = 0.4762   Pr = 0.490
-#> Cramer's V = 0.2182
+#> Pearson chi2(2) = 0.4762   Pr = 0.788
+#> Cramer's V = 0.1992
+#> Missing categories are included in this test. Use `.missing = FALSE` for complete-case inference.
 ```
 
 The test is reported as a message. Its numerical results are also
@@ -322,7 +375,7 @@ attr(association, "chi2")
 #> # A tibble: 1 × 5
 #>   statistic    df p_value cramers_v     n
 #>       <dbl> <int>   <dbl>     <dbl> <int>
-#> 1     0.476     1   0.490     0.218    10
+#> 1     0.476     2   0.788     0.199    12
 ```
 
 This tiny teaching sample has small expected cell counts, so use the

@@ -78,6 +78,8 @@ factor with levels `"master only"`, `"using only"`, and `"matched"`.
 
 ## Details
 
+Stata extended missing keys match only identical tags.
+
 Missing key values match each other, as in Stata. When a non-key column
 exists in both tables, matched rows keep the values from `.data`,
 including missing values, as Stata does without `update`. Rows found

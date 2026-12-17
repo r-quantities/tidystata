@@ -21,7 +21,7 @@ cut_breaks(): Cut at given cutpoints, like egen cut(), at().
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,6 +37,7 @@ cut_breaks(): Cut at given cutpoints, like egen cut(), at().
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -52,7 +53,7 @@ cut_breaks(): Cut at given cutpoints, like egen cut(), at().
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Cut a numeric vector into groups</h1>
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/R/cut.R" class="external-link"><code>R/cut.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/R/cut.R" class="external-link"><code>R/cut.R</code></a></small>
       <div class="d-none name"><code>cut.Rd</code></div>
     </div>
 
@@ -78,7 +79,7 @@ equal-width command (<code>egen cut(), group()</code> is not equal-width).</p></
 <span></span>
 <span><span class="fu">cut_length</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fl">4</span>, labels <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">cut_breaks</span><span class="op">(</span><span class="va">x</span>, breaks <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="cn">NULL</span>, right <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">cut_breaks</span><span class="op">(</span><span class="va">x</span>, breaks <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="cn">TRUE</span>, right <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -97,10 +98,12 @@ first.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
-<dd><p><code>NULL</code> (default) creates labels; <code>FALSE</code> returns integer
-codes. Supply a character vector for custom labels, one per effective
-group. For <code>cut_quantile()</code>, grouped data masks default to integer codes,
-and <code>TRUE</code> explicitly requests labels.</p></dd>
+<dd><p>With explicit boundaries and <code>right = FALSE</code>, <code>NULL</code> returns
+lower boundaries, <code>FALSE</code> returns zero-based integer codes (<code>icodes</code>),
+and <code>TRUE</code> (the default for <code>cut_breaks()</code>) returns ordered interval labels.
+Other modes use one-based codes
+with <code>FALSE</code> and interval labels by default, except for grouped quantiles.
+A character vector supplies labels for the effective groups.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -114,35 +117,27 @@ in size by at most one; earlier groups get extra rows.</p></dd>
 <dd><p>Optional finite, non-negative weights for <code>cut_quantile()</code>, one per
 element of <code>x</code> or a scalar recycled to its length, like Stata's
 <code>xtile ... [aweight = w]</code>. Cutpoints follow Stata's weighted percentile
-rule. Zero-weight rows do not enter cutpoint estimation but still receive
-codes; elements with a missing weight get a missing code. Not available
+rule. Zero or missing weights give missing codes. Weights are unavailable
 with <code>method = "rank"</code>.</p></dd>
 
 
 <dt id="arg-breaks">breaks<a class="anchor" aria-label="anchor" href="#arg-breaks"></a></dt>
-<dd><p>Numeric cutpoints for <code>cut_breaks()</code>. The observed minimum and
-maximum are added when values lie beyond the breaks. <code>NULL</code> uses the
-observed median as an interior cutpoint. A single number supplies one
-interior cutpoint, rather than the number of intervals.</p></dd>
+<dd><p>For <code>cut_breaks()</code>, two or more increasing boundaries define
+the covered range. A single number is an interior cutpoint. <code>NULL</code> uses
+the median as an interior cutpoint.</p></dd>
 
 
 <dt id="arg-right">right<a class="anchor" aria-label="anchor" href="#arg-right"></a></dt>
-<dd><p>For <code>cut_breaks()</code>, if <code>FALSE</code> (default), intervals are closed
-on the left (<code>a &lt;= x &lt; b</code>), as in Stata's <code>egen cut()</code>; the last interval
-also includes its upper end. If <code>TRUE</code>, they are closed on the right
-(<code>a &lt; x &lt;= b</code>), and the first interval also includes its lower end, as in
-<code><a href="https://rdrr.io/r/base/cut.html" class="external-link">base::cut()</a></code> with <code>include.lowest = TRUE</code>.</p></dd>
+<dd><p>The default <code>FALSE</code> with explicit boundaries uses <code>a &lt;= x &lt; b</code>,
+as in Stata's <code>egen cut(), at()</code>. The <code>TRUE</code> extension uses right-closed
+intervals spanning the data, including the minimum.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An ordered factor, or integer interval codes when <code>labels = FALSE</code>
-or when <code>cut_quantile()</code> runs in a grouped data mask with default labels.
-Results have the length and order of <code>x</code>; missing inputs and missing
-weights give missing codes. All-missing inputs are rejected. Empty inputs
-are rejected by <code>cut_quantile()</code> and <code>cut_length()</code>;
-<code>cut_breaks(numeric(), breaks = 50)</code> returns an empty ordered factor,
-or an empty integer vector with <code>labels = FALSE</code>.</p>
+    <p>Numeric lower endpoints for explicit left-closed boundaries,
+integer codes when requested or in grouped quantile mode, and an
+ordered factor for labelled results. Missing positions are preserved.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -163,15 +158,17 @@ point, regardless of <code>options(OutDec)</code>, to avoid ambiguity with comma
 <p>Inside grouped <code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">dplyr::mutate()</a></code>, each group has its own cutpoints and labels.
 Because those labels cannot be combined, <code>cut_quantile()</code> defaults to integer
 codes, like Stata's <code>xtile, by()</code>; <code>labels = TRUE</code> requests labels explicitly.
-<code>cut_length()</code> and <code>cut_breaks()</code> retain factor output in grouped data masks.
-For these functions, supply character labels or use <code>FALSE</code> for integer codes.</p>
+<code>cut_length()</code> and the single-cutpoint convenience in <code>cut_breaks()</code>
+produce ordered factors by default.</p>
 <p><strong>Limits and interval endpoints</strong></p>
-<p><code>cut_quantile()</code> rejects empty and all-missing inputs; constants are allowed
-only in rank mode. <code>cut_length()</code> and <code>cut_breaks()</code> reject constants and
-all-missing inputs. Equal-width intervals also require finite values.</p>
-<p><code>cut_breaks()</code> extends end intervals to the observed range. Stata's
-<code>egen cut(), at()</code> instead leaves values outside the breaks, including
-values at the last break, missing.</p>
+<p>Quantile mode accepts 2 through the input length plus one groups. When
+weighted, the limit counts rows with positive weights. As in Stata,
+missing measurements can count toward the limit but receive no group code
+and do not enter the cutpoint calculation. A constant occupies group 1.
+Empty and all-missing quantile
+inputs are rejected. Equal-width intervals require finite, varying values.
+With explicit left-closed boundaries, values below the first boundary or
+at or above the final boundary receive missing results.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -199,11 +196,13 @@ values at the last break, missing.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [19] [15.2,20]   [15.2,20]  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Levels: [1,5.75) &lt; [5.75,10.5) &lt; [10.5,15.2) &lt; [15.2,20]</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="fu">cut_breaks</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">20</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">15</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] [1,5)   [1,5)   [1,5)   [1,5)   [5,15)  [5,15)  [5,15)  [5,15)  [5,15) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [10] [5,15)  [5,15)  [5,15)  [5,15)  [5,15)  [15,20] [15,20] [15,20] [15,20]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [19] [15,20] [15,20]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Levels: [1,5) &lt; [5,15) &lt; [15,20]</span>
+<span class="r-in"><span><span class="fu">cut_breaks</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">20</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">15</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] &lt;NA&gt;    &lt;NA&gt;    &lt;NA&gt;    &lt;NA&gt;    [5,10)  [5,10)  [5,10)  [5,10)  [5,10) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10] [10,15) [10,15) [10,15) [10,15) [10,15) &lt;NA&gt;    &lt;NA&gt;    &lt;NA&gt;    &lt;NA&gt;   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [19] &lt;NA&gt;    &lt;NA&gt;   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Levels: [5,10) &lt; [10,15)</span>
+<span class="r-in"><span><span class="fu">cut_breaks</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">20</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">15</span><span class="op">)</span>, labels <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] NA NA NA NA  0  0  0  0  0  1  1  1  1  1 NA NA NA NA NA NA</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">cut_breaks</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">20</span>, breaks <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1] [1,10)  [1,10)  [1,10)  [1,10)  [1,10)  [1,10)  [1,10)  [1,10)  [1,10) </span>

@@ -6,9 +6,9 @@ and
 [`dplyr::lead()`](https://dplyr.tidyverse.org/reference/lead-lag.html),
 following Stata's time-series operators after `xtset`. Values are found
 by time rather than row position, so gaps give missing values and row
-order does not matter. Use them in
+order does not matter. Supply the panel identifier in `id` or use
 [`dplyr::mutate()`](https://dplyr.tidyverse.org/reference/mutate.html)
-with the panel identifier in `.by` or
+with `.by` or
 [`dplyr::group_by()`](https://dplyr.tidyverse.org/reference/group_by.html).
 
 - `stata_lag()`: Retrieve the value from `n` periods earlier.
@@ -22,11 +22,11 @@ with the panel identifier in `.by` or
 ## Usage
 
 ``` r
-stata_lag(x, n = 1L, time, delta = 1, unit = NULL)
+stata_lag(x, n = 1L, time, delta = 1, unit = NULL, id = NULL)
 
-stata_lead(x, n = 1L, time, delta = 1, unit = NULL)
+stata_lead(x, n = 1L, time, delta = 1, unit = NULL, id = NULL)
 
-stata_diff(x, n = 1L, time, delta = 1, unit = NULL)
+stata_diff(x, n = 1L, time, delta = 1, unit = NULL, id = NULL)
 ```
 
 ## Arguments
@@ -84,6 +84,15 @@ stata_diff(x, n = 1L, time, delta = 1, unit = NULL)
   time zone. Must be `NULL` for numbers. Period classes accept `NULL` or
   their exact natural unit (`"week"`, `"month"` or `"quarter"`).
 
+- id:
+
+  Optional atomic vector of panel identifiers, one per value of `x`. The
+  default `NULL` treats the supplied vectors as one panel. Equal
+  identifiers form a panel, including missing identifiers. Different
+  Stata missing tags define different panels. Inside grouped
+  [`dplyr::mutate()`](https://dplyr.tidyverse.org/reference/mutate.html),
+  identifiers apply within the current group.
+
 ## Value
 
 A vector with the length and row order of `x`, with `NA` where the
@@ -119,8 +128,7 @@ where the previous record is wanted however long ago it was, use
 [`dplyr::lag()`](https://dplyr.tidyverse.org/reference/lead-lag.html).
 
 Time values must be unique within each panel (within the whole vector
-when there is no grouping), as Stata requires with "repeated time values
-within panel"; check them first with
+when `id` is `NULL` and there is no grouping). Check the key first with
 [`isid()`](https://socimh.github.io/tidystata/reference/keys.md), such
 as `isid(data, id, year)`. Numeric times are matched exactly, so steps
 such as `0.1` should be rescaled to whole numbers first.
@@ -158,6 +166,17 @@ dplyr::mutate(
 #> 3     1  2004    15    NA     NA    NA
 #> 4     2  2001    20    NA     21    NA
 #> 5     2  2002    21    20     NA     1
+
+# Compute all panels together, keeping the original row order
+dplyr::mutate(panel, change = stata_diff(x, time = year, id = id))
+#> # A tibble: 5 × 4
+#>      id  year     x change
+#>   <dbl> <dbl> <dbl>  <dbl>
+#> 1     1  2001    10     NA
+#> 2     1  2002    12      2
+#> 3     1  2004    15     NA
+#> 4     2  2001    20     NA
+#> 5     2  2002    21      1
 
 # Monthly data stored as dates
 sales <- tibble::tibble(

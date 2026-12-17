@@ -70,16 +70,20 @@ for the full command reference.
 ``` r
 
 codebook(lifeexp)
-#> # A tibble: 6 x 5
-#>   variable  label                    type             n unique
-#>   <chr>     <chr>                    <chr>        <int>  <int>
-#> 1 region    Region                   double+label    68      3
-#> 2 country   Country                  character       68     68
-#> 3 popgrowth Avg. annual % growth     double          68     32
-#> 4 lexp      Life expectancy at birth double          68     20
-#> 5 gnppc     GNP per capita           double          67     64
-#> 6 safewater Safe water               double          54     32
+#> # A tibble: 6 x 7
+#>   variable  label                    type             n miss_n miss_pct unique
+#>   <chr>     <chr>                    <chr>        <int>  <int>    <dbl>  <int>
+#> 1 region    Region                   double+label    68      0     0         3
+#> 2 country   Country                  character       68      0     0        68
+#> 3 popgrowth Avg. annual % growth     double          68      0     0        32
+#> 4 lexp      Life expectancy at birth double          68      0     0        20
+#> 5 gnppc     GNP per capita           double          67      1     1.47     64
+#> 6 safewater Safe water               double          54     14    20.6      32
 ```
+
+[`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md)
+includes missing counts and percentages. Use `profile_data(lifeexp)` for
+a summary tailored to each column’s type.
 
 ### summ(): summary statistics
 
@@ -217,6 +221,22 @@ tab(lifeexp, lexp) |> print_interval()
 #> # ... 10 rows omitted between displayed positions; use print(x, n = Inf) to
 #> # show all rows.
 ```
+
+For row percentages use
+`fre2(lifeexp_tab, region, lexp_70, .pct = "row")`. Use `.drop = FALSE`
+to retain unused categories, or `.fisher = TRUE` for an exact test on a
+two-by-two table. For select-all questions, `mrtab(d, q1:q5)` reports
+percentages of respondents and of selections. Its default denominator
+counts people who selected at least one option. Use `.include = TRUE` to
+count people who answered but selected none.
+
+[`tab()`](https://socimh.github.io/tidystata/reference/tab.md) and
+[`tab2()`](https://socimh.github.io/tidystata/reference/tab.md) include
+missing responses, as in Stata’s `tabulate, missing`. Set
+`.missing = FALSE` for a complete-case table. Frequency weights must be
+integers. Zero weights exclude observations.
+[`summ()`](https://socimh.github.io/tidystata/reference/summ.md) reports
+raw median absolute deviation, as in `egen mad()`.
 
 ## Learn more
 

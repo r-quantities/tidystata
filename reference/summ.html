@@ -23,7 +23,7 @@ statistics."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,7 @@ statistics."></head><body>
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -54,7 +55,7 @@ statistics."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Summary statistics</h1>
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/R/summ.R" class="external-link"><code>R/summ.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/R/summ.R" class="external-link"><code>R/summ.R</code></a></small>
       <div class="d-none name"><code>summ.Rd</code></div>
     </div>
 
@@ -146,9 +147,9 @@ including decimals such as <code>p2.5</code>.</p></dd>
 
 
 <dt id="arg--missing">.missing<a class="anchor" aria-label="anchor" href="#arg--missing"></a></dt>
-<dd><p>If <code>TRUE</code> (default), retain observations with missing
-grouping keys as a separate group. If <code>FALSE</code>, exclude them. Missing
-measured values are always omitted from numeric calculations.</p></dd>
+<dd><p>Retain groups with missing keys. Defaults to <code>TRUE</code> for
+both <code>summ()</code> and <code>tabstat()</code>. Use <code>FALSE</code> for Stata's <code>tabstat, by()</code> sample.
+Numeric calculations always exclude missing measurements.</p></dd>
 
 
 <dt id="arg--name">.name<a class="anchor" aria-label="anchor" href="#arg--name"></a></dt>
@@ -176,14 +177,14 @@ preserve the order in which groups appear in the data.</p></dd>
 
 <dt id="arg--drop-empty">.drop_empty<a class="anchor" aria-label="anchor" href="#arg--drop-empty"></a></dt>
 <dd><p>If <code>TRUE</code>, omit variable-group rows with <code>n = 0</code>,
-including rows with no observed measured values or zero total weight.
+including rows with no observed measured values.
 Defaults to <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg--wt">.wt<a class="anchor" aria-label="anchor" href="#arg--wt"></a></dt>
 <dd><p>Optional finite, nonnegative numeric weights, supplied as a
 column, one value per input row, or a scalar recycled to all rows. Rows
-with missing weights are excluded with a message.</p></dd>
+with missing or zero weights are excluded. Missing weights emit a message.</p></dd>
 
 
 <dt id="arg--wt-type">.wt_type<a class="anchor" aria-label="anchor" href="#arg--wt-type"></a></dt>
@@ -233,9 +234,9 @@ minimum (<code>p0</code>) and maximum (<code>p100</code>). For example, the 25th
 </ul><p><strong>Variation and precision</strong></p><ul><li><p><code>sd</code>: Sample standard deviation,
 <code>sqrt(sum((x - xbar)^2) / (n - 1))</code>.</p></li>
 <li><p><code>se</code>: Standard error of the mean, <code>sd / sqrt(n)</code>.</p></li>
-<li><p><code>mad</code>: Median absolute deviation from the median, multiplied by 1.4826,
-as in <code><a href="https://rdrr.io/r/stats/mad.html" class="external-link">stats::mad()</a></code>. This is not a statistic reported by Stata's
-<code>summarize</code> command.</p></li>
+<li><p><code>mad</code>: Raw median absolute deviation, <code>median(abs(x - median(x)))</code>,
+as in Stata's <code>egen mad()</code>. For the default <code><a href="https://rdrr.io/r/stats/mad.html" class="external-link">stats::mad()</a></code> scaling,
+multiply the unweighted result by 1.4826.</p></li>
 <li><p><code>iqr</code>: Interquartile range, <code>q3 - q1</code>, using the percentiles above.</p></li>
 </ul><p><strong>Distribution shape</strong></p>
 <p>Define <code>mk = sum((x - xbar)^k) / n</code>, the <code>k</code>th population central moment.</p><ul><li><p><code>skew</code>: Skewness, <code>m3 / m2^(3/2)</code>.</p></li>
@@ -243,10 +244,10 @@ as in <code><a href="https://rdrr.io/r/stats/mad.html" class="external-link">sta
 kurtosis 3, not 0 (this is not excess kurtosis).</p></li>
 </ul><p>Undefined statistics are <code>NA</code>: for example, <code>sd</code> with fewer than two values,
 or shape statistics for constant variables. With no observed values,
-<code>n</code> and <code>unique</code> are 0; numeric statistics, including <code>sum</code>, are <code>NA</code>.</p>
+the count, distinct count and sum are zero. Other estimates are <code>NA</code>.</p>
 <p><strong>When weights are supplied</strong></p>
 <p>Let <code>w</code> be the weights and <code>W = sum(w)</code> over non-missing measured values.</p><ul><li><p><strong>Frequency weights</strong> (<code>.wt_type = "frequency"</code>) use weights as given.
-The reported <code>n</code> is <code>W</code>; non-integer weights are permitted.</p></li>
+Weights must be whole numbers. The reported <code>n</code> is <code>W</code>.</p></li>
 <li><p><strong>Analytic weights</strong> (<code>.wt_type = "analytic"</code>) are rescaled within each
 variable and group so that <code>W</code> equals the number of observed values.
 Thus <code>n</code> remains on the sample-count scale.</p></li>
@@ -256,15 +257,23 @@ Thus <code>n</code> remains on the sample-count scale.</p></li>
 give different <code>sd</code> and <code>se</code> values. Both are <code>NA</code> when <code>W &lt;= 1</code>.</p></li>
 <li><p><strong>Shape:</strong> Skewness and kurtosis use weighted population central moments,
 <code>mk = sum(w * (x - mean)^k) / W</code>. They remain defined for <code>W &gt; 0</code> when
-the population spread is nonzero, including fractional <code>W &lt;= 1</code>.</p></li>
+the population spread is nonzero.</p></li>
 <li><p><strong>Quantiles and MAD:</strong> Percentiles use Stata's weighted percentile rule,
 replacing positions with cumulative weights; weighted <code>mad</code> uses the
-corresponding weighted medians. <code>min</code> and <code>max</code> exclude zero-weight rows.</p></li>
+corresponding weighted medians. Weighted MAD extends Stata's unweighted
+<code>egen mad()</code>. Counts and estimates exclude zero-weight observations.</p></li>
 <li><p><strong>Totals and counts:</strong> <code>sum</code> is <code>sum(w * x)</code> using the <em>original</em>,
 unrescaled weights, even for analytic weights. <code>unique</code>, <code>miss_n</code>, and
 <code>valid_pct</code> continue to use unweighted row counts.</p></li>
 </ul><p>The reported <code>se</code> is descriptive and does not account for a complex survey
 design. For survey inference, use functions such as <code>survey::svymean()</code>.</p>
+<p><strong>Parallel processing</strong></p>
+<p>Large grouped calculations can use OpenMP when available.
+The default uses one thread. Set <code>options(tidystata.threads = 2L)</code> to
+request two threads. Whole numbers from one through six are accepted.
+Invalid settings fall back to one thread. The first eligible call with an
+invalid setting warns once per session. With <code>options(warn = 2)</code>, that
+warning stops the call. Subsequent invalid settings use one thread silently.</p>
 <p><strong>Data types and display</strong></p>
 <p>Missingness follows <code><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na()</a></code>, including SPSS user-missing codes. Logical
 variables are treated as 0/1; factors use their underlying numeric codes;

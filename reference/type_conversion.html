@@ -27,7 +27,7 @@ vectors and level text for factors.
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,7 @@ vectors and level text for factors.
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -58,7 +59,7 @@ vectors and level text for factors.
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Convert vectors for data preparation</h1>
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/R/type-conversion.R" class="external-link"><code>R/type-conversion.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/R/type-conversion.R" class="external-link"><code>R/type-conversion.R</code></a></small>
       <div class="d-none name"><code>type_conversion.Rd</code></div>
     </div>
 
@@ -126,9 +127,11 @@ symbols, thousands separators (<code>"1,234"</code>), trailing percent signs (<c
 gives 50) and surrounding spaces, including non-breaking spaces, are accepted.
 Use <code>ignore</code> to remove other characters first: <code>ignore = "kg"</code> lets
 <code>"10 kg"</code> become 10.</p>
-<p>Invalid text becomes <code>NA</code> with a warning, like Stata's <code>force</code> option.
-<code><a href="https://readr.tidyverse.org/reference/problems.html" class="external-link">readr::problems()</a></code> gives its positions and original values. Empty strings,
-<code>"NA"</code> and <code>"."</code> become missing without a warning; <code>"NaN"</code> becomes <code>NaN</code>.
+<p>Invalid text and numeric overflow become <code>NA</code> with a warning, as with
+Stata's <code>force</code> option for unreadable values.
+Warnings shorten long values. <code><a href="https://readr.tidyverse.org/reference/problems.html" class="external-link">readr::problems()</a></code> gives the positions
+and full original values. Empty strings, <code>"NA"</code> and <code>"."</code> become missing
+without a warning. <code>"NaN"</code> becomes <code>NaN</code>.
 Date strings are invalid; parse them with <code><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date()</a></code> or <code>lubridate::ymd()</code>.</p>
 <p>Factors give their numeric level values only when every level, including
 unused levels, parses as a number. Otherwise they give their integer codes.

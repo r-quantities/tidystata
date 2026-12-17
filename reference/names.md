@@ -66,6 +66,7 @@ Other inspection functions:
 [`browse()`](https://socimh.github.io/tidystata/reference/browse.md),
 [`codebook()`](https://socimh.github.io/tidystata/reference/codebook.md),
 [`misstable()`](https://socimh.github.io/tidystata/reference/misstable.md),
+[`profile_data()`](https://socimh.github.io/tidystata/reference/profile_data.md),
 [`var_type()`](https://socimh.github.io/tidystata/reference/var_type.md),
 [`variables()`](https://socimh.github.io/tidystata/reference/variables.md)
 

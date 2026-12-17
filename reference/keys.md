@@ -99,16 +99,15 @@ to sort or
 to read a file first. Factor values equal to `""` are empty strings;
 whitespace is not trimmed.
 
-Duplicate identity follows stored values: ordinary and tagged `NA`
-values count as equal, `NaN` is a separate value, and distinct stored
-SPSS user-missing codes remain distinct. This differs from `isid()`'s
-default validation, which rejects all of these missing values;
-`.missing = TRUE` permits them while still checking uniqueness by
-stored-value identity. Checks and duplicate counts use the whole input,
-regardless of grouping. `duplicates_list()` rejects existing
-`.dup_group` or `.row` columns; rename them first. `duplicates_drop()`
-reports the number of rows removed as a message. The input data are not
-modified.
+Duplicate identity distinguishes ordinary `NA`, each Stata missing tag
+and `NaN`. Distinct stored SPSS user-missing codes remain distinct. This
+differs from `isid()`'s default validation, which rejects all of these
+missing values; `.missing = TRUE` permits them while still checking
+uniqueness by stored-value identity. Checks and duplicate counts use the
+whole input, regardless of grouping. `duplicates_list()` rejects
+existing `.dup_group` or `.row` columns; rename them first.
+`duplicates_drop()` reports the number of rows removed as a message. The
+input data are not modified.
 
 ## See also
 

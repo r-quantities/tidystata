@@ -10,9 +10,9 @@ row_median(): Find the median within each row.
 row_var(): Calculate the sample variance within each row.
 row_sd(): Calculate the sample standard deviation within each row.
 row_unique(): Count distinct values within each row, counting missing
-values as one category.
+values and distinguishing Stata tags.
 row_nvals(): Count distinct non-missing values within each row by
-default; use .missing = TRUE to count missing values as one category.
+default; use .missing = TRUE to count missing values and distinguish tags.
 row_miss(): Count missing values within each row.
 row_non_miss(): Count non-missing values within each row.
 
@@ -27,9 +27,9 @@ row_median(): Find the median within each row.
 row_var(): Calculate the sample variance within each row.
 row_sd(): Calculate the sample standard deviation within each row.
 row_unique(): Count distinct values within each row, counting missing
-values as one category.
+values and distinguishing Stata tags.
 row_nvals(): Count distinct non-missing values within each row by
-default; use .missing = TRUE to count missing values as one category.
+default; use .missing = TRUE to count missing values and distinguish tags.
 row_miss(): Count missing values within each row.
 row_non_miss(): Count non-missing values within each row.
 
@@ -41,7 +41,7 @@ row_non_miss(): Count non-missing values within each row.
 
     <a class="navbar-brand me-2" href="../index.html">tidystata</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,6 +57,7 @@ row_non_miss(): Count non-missing values within each row.
     <li><a class="dropdown-item" href="../articles/inspect-and-prepare.html">Inspect and prepare data</a></li>
     <li><a class="dropdown-item" href="../articles/tabulation.html">Tabulate and compare categories</a></li>
     <li><a class="dropdown-item" href="../articles/summary-statistics.html">Summarise measurements</a></li>
+    <li><a class="dropdown-item" href="../articles/survey-analysis.html">Analyse complex surveys</a></li>
     <li><a class="dropdown-item" href="../articles/containers-and-missing-values.html">Containers, grouping and missing values</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -72,7 +73,7 @@ row_non_miss(): Count non-missing values within each row.
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Calculate summaries across columns within each row</h1>
-      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/v0.4.3/R/row-stats.R" class="external-link"><code>R/row-stats.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/socimh/tidystata/blob/master/R/row-stats.R" class="external-link"><code>R/row-stats.R</code></a></small>
       <div class="d-none name"><code>row_egen.Rd</code></div>
     </div>
 
@@ -87,9 +88,9 @@ select columns inside <code><a href="https://dplyr.tidyverse.org/reference/mutat
 <li><p><code>row_var()</code>: Calculate the sample variance within each row.</p></li>
 <li><p><code>row_sd()</code>: Calculate the sample standard deviation within each row.</p></li>
 <li><p><code>row_unique()</code>: Count distinct values within each row, counting missing
-values as one category.</p></li>
+values and distinguishing Stata tags.</p></li>
 <li><p><code>row_nvals()</code>: Count distinct non-missing values within each row by
-default; use <code>.missing = TRUE</code> to count missing values as one category.</p></li>
+default; use <code>.missing = TRUE</code> to count missing values and distinguish tags.</p></li>
 <li><p><code>row_miss()</code>: Count missing values within each row.</p></li>
 <li><p><code>row_non_miss()</code>: Count non-missing values within each row.</p></li>
 </ul></div>
@@ -223,14 +224,14 @@ combinations are rejected. Measured arithmetic requires units &gt;= 1.0.0.</p>
 distinct values without dropping their identities through numeric
 conversion. This includes compatible factors, labelled vectors,
 calendar/measured vectors, <code>integer64</code>,
-list columns, and complex vectors. Missing values count as one category in
+list columns, and complex vectors. Distinct Stata tags count separately in
 <code>row_unique()</code> and are omitted by <code>row_nvals()</code> unless <code>.missing = TRUE</code>.
 List elements are compared as whole values rather than flattened. For extrema
 and distinct counts, common-type conversion must preserve each original value's
 missingness. Conflicting SPSS missing-value definitions that would turn an
 observed value into a missing value produce an error; harmonize those
 definitions explicitly before combining the columns.</p>
-<p><code>row_miss()</code> and <code>row_non_miss()</code> use each original column's <code><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na()</a></code>
+<p><code>row_miss()</code> and <code>row_non_miss()</code> count empty strings and use each column's <code><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na()</a></code>
 result. Scalar missing list elements are missing; <code>NULL</code> and empty list
 elements are observed.</p>
     </div>
