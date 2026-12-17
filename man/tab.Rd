@@ -17,7 +17,9 @@ tab(
   .group_order = c("keys", "frequency"),
   .total = FALSE,
   .wt = NULL,
-  .wt_type = c("frequency", "analytic")
+  .wt_type = c("frequency", "analytic"),
+  .drop = TRUE,
+  .missing = TRUE
 )
 
 tab1(
@@ -29,7 +31,9 @@ tab1(
   .group_order = c("keys", "frequency"),
   .total = FALSE,
   .wt = NULL,
-  .wt_type = c("frequency", "analytic")
+  .wt_type = c("frequency", "analytic"),
+  .drop = TRUE,
+  .missing = TRUE
 )
 
 tab2(
@@ -41,7 +45,11 @@ tab2(
   .type = c("auto", "tibble", "flextable"),
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
-  .chi2 = FALSE
+  .chi2 = FALSE,
+  .pct = c("none", "row", "column", "overall"),
+  .drop = TRUE,
+  .fisher = FALSE,
+  .missing = TRUE
 )
 
 fre2(
@@ -52,7 +60,11 @@ fre2(
   .type = c("auto", "tibble", "flextable"),
   .wt = NULL,
   .wt_type = c("frequency", "analytic"),
-  .chi2 = FALSE
+  .chi2 = FALSE,
+  .pct = c("none", "row", "column", "overall"),
+  .drop = TRUE,
+  .fisher = FALSE,
+  .missing = TRUE
 )
 
 fre(
@@ -63,7 +75,9 @@ fre(
   .type = c("auto", "tibble", "flextable"),
   .group_order = c("keys", "frequency"),
   .wt = NULL,
-  .wt_type = c("frequency", "analytic")
+  .wt_type = c("frequency", "analytic"),
+  .drop = TRUE,
+  .missing = TRUE
 )
 
 fre1(
@@ -74,7 +88,9 @@ fre1(
   .type = c("list", "tibble", "flextable"),
   .group_order = c("keys", "frequency"),
   .wt = NULL,
-  .wt_type = c("frequency", "analytic")
+  .wt_type = c("frequency", "analytic"),
+  .drop = TRUE,
+  .missing = TRUE
 )
 }
 \arguments{
@@ -108,12 +124,22 @@ ties follow key order. Does not change category order within groups.}
 function. Defaults to \code{FALSE} for \code{tab()}, \code{tab1()}, and \code{tab2()}; the
 \code{fre()} family always includes totals.}
 
-\item{.wt}{Optional numeric weights, given as a column or one value per
-row. Missing weights exclude rows; negative weights are invalid.}
+\item{.wt}{Optional numeric column or one weight per input row. Zero and
+missing weights exclude rows. Negative weights are invalid.}
 
 \item{.wt_type}{\code{"frequency"} (default) or \code{"analytic"}. Frequency weights
 are summed as counts; analytic weights are normalized within groups.
 See Details for the formulas.}
+
+\item{.drop}{Keep only observed categories by default. Set to \code{FALSE}
+to include unused factor levels and declared haven value labels with
+zero counts. Within observed groups, declared axes cross with observed
+combinations of other keys. Missing codes only appear when observed.
+Expansion is limited to one million cells per expanded table.}
+
+\item{.missing}{Include missing measured categories in counts, percentages
+and tests, like Stata's \verb{tabulate, missing}. Defaults to \code{TRUE}. Each
+variable or pair uses its own sample. Group keys are kept separately.}
 
 \item{.type}{Output form, where supported. \code{tab()} has no \code{.type} argument.
 \itemize{
@@ -136,6 +162,17 @@ cross-tabulation. Defaults to \code{FALSE}.}
 
 \item{.chi2}{If \code{TRUE}, report Pearson's chi-square test and Cramer's V for
 cross-tabulations. Analytic weights are not supported for this test.}
+
+\item{.pct}{For wide tables, return counts (\code{"none"}, the default) or
+numeric percentages of the displayed \code{"row"}, \code{"column"}, or \code{"overall"}
+table total, on a 0–100 scale.}
+
+\item{.fisher}{Report a two-sided Fisher exact test. After removing
+zero margins, each table must be 2 by 2. Use unweighted data or whole
+frequency weights. As for \code{.chi2}, visible missing categories count.
+Stata also supports exact tests of larger tables.
+The \code{"fisher"} attribute contains \code{p_value}, the conditional \code{odds_ratio}
+and 95\% limits \code{conf_low} and \code{conf_high}. Flextables use a footer.}
 }
 \value{
 A table or list of tables, depending on the function:
@@ -148,13 +185,13 @@ Each contains a \code{value} column and the same five statistics. Use
 \code{.type = "tibble"} to combine them, adding a \code{variable} column.
 \item \code{tab2()} and \code{fre2()} return wide cross-tabulations: rows represent
 categories of one variable, columns represent categories of the other,
-and cells contain counts. \code{fre2()} adds marginal totals. Multiple pairs
+and cells contain counts by default. \code{fre2()} adds margins. Multiple pairs
 or explicit \code{.by} groups produce lists of tables.
 }
 
 For two selected variables, \code{tab()} and \code{tab2()} represent the same joint
 frequencies in different layouts: \code{tab()} provides a long table with
-percentages, whereas \code{tab2()} shows cell counts in a two-way table. With
+percentages, whereas \code{tab2()} defaults to a wide count table. With
 three or more variables, \code{tab()} counts their joint combinations, while
 \code{tab2()} produces a separate table for each variable pair.
 
@@ -186,13 +223,12 @@ and displaying row-category labels. Column headers retain category codes.
 
 \code{tab()}, \code{tab1()}, \code{fre()} and \code{fre1()} report the five statistics below.
 Within each group, \code{n_i} counts category (or combination) \code{i}, \code{N} counts
-all observations, and \code{N_valid} counts those complete on every measured
+included observations, and \code{N_valid} counts those complete on every measured
 variable. All percentages
 are on a \strong{0–100 scale}.
 \itemize{
 \item \code{n}: Number of observations in the category, or sum of weights if weighted.
-\item \code{percent}: Percentage of all observations, \code{100 * n_i / N}, \strong{including}
-missing measured values in the denominator.
+\item \code{percent}: Percentage of included observations, \code{100 * n_i / N}.
 \item \code{cum}: Cumulative \code{percent}, summed in the displayed category order.
 \item \code{valid}: Percentage of complete observations, \code{100 * n_i / N_valid}.
 This is \code{NA} for categories with missing measured values.
@@ -200,15 +236,19 @@ This is \code{NA} for categories with missing measured values.
 measured categories.
 }
 
-\code{percent} uses Stata's \verb{tabulate, missing} denominator; \code{valid} uses the
-denominator from \code{tabulate} without \code{missing}. Missing grouping keys do
-not make otherwise complete measured values invalid.
+By default, \code{percent} includes missing responses and \code{valid} uses complete
+observations. With \code{.missing = FALSE}, both use the complete sample.
+Missing grouping keys remain ordinary groups.
 
 \strong{Missing values and category order}
 
-Missing measured values are kept as categories and shown last. Missingness
-includes \code{NA}, \code{NaN}, tagged missing values, and SPSS user-missing codes or
-ranges; empty strings are observed values. Factors follow their level order;
+Missingness includes \code{NA}, \code{NaN}, empty strings, tagged missing values and
+SPSS user-missing codes or ranges. When included, Stata's extended missing
+codes form distinct categories. R also tabulates \code{NaN} separately from
+ordinary \code{NA}. A Stata file stores both as ordinary missing. For a
+comparison that includes missing categories, map \code{NaN} to \code{NA_real_}
+with \code{x[is.nan(x)] <- NA_real_} on the numeric columns before tabulating.
+This preserves tagged missing values. Factors follow their level order. All
 other categories are sorted by value unless \code{.desc} requests frequency
 order. List-column elements are counted as complete values, not flattened.
 
@@ -217,8 +257,7 @@ order. List-column elements are counted as complete values, not flattened.
 With weight \code{w_j} for observation \code{j}:
 \itemize{
 \item \strong{Frequency weights} (\code{.wt_type = "frequency"}): Category counts are
-\code{n_i = sum(w_j)} over observations in that category. Weights need not be
-integers.
+\code{n_i = sum(w_j)} over observations in that category. Weights must be integers.
 \item \strong{Analytic weights} (\code{.wt_type = "analytic"}): Weights are rescaled
 within each group to sum to its number of rows. Category counts sum the
 rescaled weights, so the overall count stays on the sample-size scale.
@@ -227,26 +266,38 @@ normalization factor cancels in each group. Cumulative and valid
 percentages use the corresponding weighted counts and denominators.
 }
 
-Rows with missing weights are excluded; negative weights are not allowed.
+Only positive weights enter the table.
 If \code{...} is omitted, the weight column is not itself tabulated.
 
 \strong{Totals and value labels}
 
 \code{fre()} and \code{fre1()} append a \code{"Total"} row within each group and may add
-\code{"Valid Total"} and \code{"Missing Total"} subtotals. \code{fre2()} adds a marginal
-total row and column. \code{fre()} and \code{fre1()} display value labels; \code{fre2()}
-displays row-category labels but keeps column headers based on category
-codes. \code{tab()} and \code{tab1()} retain underlying category codes and types. Totals
+\code{"Valid Total"} and \code{"Missing Total"} subtotals. Empty strings can appear
+above \code{"Valid Total"} to keep the category order. They contribute to missing
+counts, including \code{"Missing Total"} when it is shown. \code{fre2()} adds a
+marginal total row and column. \code{fre()} and \code{fre1()} display value labels.
+\code{fre2()} displays row-category labels and uses category codes for column
+headers. \code{tab()} and \code{tab1()} retain underlying category codes and types. Totals
 may convert a category column to character or introduce a \code{total} label column.
 Distinct category codes remain separate even if their labels coincide.
+When a column contains the text \code{"NA"}, cross-tabs use \code{"<missing>"}
+for ordinary missing values, with a numeric suffix if needed.
+Stacked frequency tables display tags such as \code{.a} when values are
+converted to text.
 
 \strong{Cross-tabulations and association tests}
 
-\code{tab2()} and \code{fre2()} report cell counts rather than the five percentages
-listed above. With \code{.chi2 = TRUE}, Pearson's chi-square test uses the
-displayed categories, including missing ones. Filter missing categories
-beforehand if they should not contribute to the test. Empty rows and
-columns are excluded from the calculation.
+For each pair and group, \code{.pct} divides counts (weighted when requested)
+by the corresponding total after \code{.flip} and sample selection.
+Zero denominators give \code{NA}. With margins, row percentages show the overall
+column distribution in the bottom row. Column percentages show the overall
+row distribution in the last column. Overall percentages use the grand
+total throughout. Tests always use counts before adding margins.
+
+With \code{.chi2 = TRUE}, Pearson's chi-square test uses the
+displayed categories. Empty rows and columns are excluded from the
+calculation. Both tests report when they include missing categories.
+Use \code{.missing = FALSE} for a complete-case table and test.
 
 Let \code{O_ij} be an observed cell count, \code{E_ij} its expected count under
 independence, \code{r} the number of nonempty rows, \code{c} the number of nonempty
@@ -289,6 +340,8 @@ fre(lifeexp, region)
 
 fre2(lifeexp, region, high = lexp >= 70)
 
+fre2(lifeexp, region, high = lexp >= 70, .pct = "row")
+
 # Frequencies within groups
 tab(lifeexp, high = lexp >= 70, .by = region)
 
@@ -301,8 +354,17 @@ tab(lifeexp, lexp) |> print_interval(n = 6)
 result <- tab2(lifeexp, region, high = lexp >= 70, .chi2 = TRUE)
 attr(result, "chi2")
 
+trial <- data.frame(arm = rep(1:2, each = 4), yes = c(1, 1, 1, 0, 1, 0, 0, 0))
+tab2(trial, arm, yes, .fisher = TRUE)
+
+tab(factor(c("a", "a"), levels = c("a", "b")), .drop = FALSE)
+
 # Frequency weights
 survey <- tibble::tibble(response = c("yes", "no", "yes"), w = c(2, 1, 3))
 tab(survey, response, .wt = w)
+}
+\seealso{
+Other tabulation functions:
+\code{\link[=mrtab]{mrtab()}}
 }
 \concept{tabulation functions}

@@ -69,7 +69,7 @@ test_that("fre: Total with grouped data", {
 
 test_that("fre: Total with missing values included", {
   df <- tibble::tibble(x = c("a", "a", "b", NA, NA))
-  result <- fre(df, x, .type = "tibble")
+  result <- fre(.missing = TRUE, df, x, .type = "tibble")
   total_row <- result[result$x %in% "Total", ]
   expect_equal(total_row$n, 5)
 })
@@ -192,14 +192,14 @@ test_that("fre: boolean resulting in single category", {
 
 test_that("fre: variable with 50% missing values", {
   df <- tibble::tibble(x = c(rep("a", 50), rep(NA, 50)))
-  result <- fre(df, x, .type = "tibble")
+  result <- fre(.missing = TRUE, df, x, .type = "tibble")
   total_row <- result[grepl("Total", result$x, ignore.case = TRUE), ]
   expect_equal(total_row$n, 100)
 })
 
 test_that("fre: variable with all missing values", {
   df <- tibble::tibble(x = rep(NA, 50))
-  result <- fre(df, x, .type = "tibble")
+  result <- fre(.missing = TRUE, df, x, .type = "tibble")
   expect_true(any(grepl("Total", result$x, ignore.case = TRUE)))
 })
 

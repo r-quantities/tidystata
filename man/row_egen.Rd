@@ -83,9 +83,9 @@ select columns inside \code{\link[dplyr:mutate]{dplyr::mutate()}}.
 \item \code{row_var()}: Calculate the sample variance within each row.
 \item \code{row_sd()}: Calculate the sample standard deviation within each row.
 \item \code{row_unique()}: Count distinct values within each row, counting missing
-values as one category.
+values and distinguishing Stata tags.
 \item \code{row_nvals()}: Count distinct non-missing values within each row by
-default; use \code{.missing = TRUE} to count missing values as one category.
+default; use \code{.missing = TRUE} to count missing values and distinguish tags.
 \item \code{row_miss()}: Count missing values within each row.
 \item \code{row_non_miss()}: Count non-missing values within each row.
 }
@@ -150,7 +150,7 @@ combinations are rejected. Measured arithmetic requires units >= 1.0.0.
 distinct values without dropping their identities through numeric
 conversion. This includes compatible factors, labelled vectors,
 calendar/measured vectors, \code{integer64},
-list columns, and complex vectors. Missing values count as one category in
+list columns, and complex vectors. Distinct Stata tags count separately in
 \code{row_unique()} and are omitted by \code{row_nvals()} unless \code{.missing = TRUE}.
 List elements are compared as whole values rather than flattened. For extrema
 and distinct counts, common-type conversion must preserve each original value's
@@ -158,7 +158,7 @@ missingness. Conflicting SPSS missing-value definitions that would turn an
 observed value into a missing value produce an error; harmonize those
 definitions explicitly before combining the columns.
 
-\code{row_miss()} and \code{row_non_miss()} use each original column's \code{is.na()}
+\code{row_miss()} and \code{row_non_miss()} count empty strings and use each column's \code{is.na()}
 result. Scalar missing list elements are missing; \code{NULL} and empty list
 elements are observed.
 }

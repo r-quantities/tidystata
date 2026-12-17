@@ -195,3 +195,48 @@ test_that("qualifiers cannot be captured as variable-list columns", {
     expect_false(any(grepl("`if`|`in`", result$r)), info = query)
   }
 })
+
+test_that("survey table recipes retain operands and choose the right base", {
+  query <- function(text) findit(!!text)$r[[1L]]
+  expect_match(query("svy: tab choice"), "group_by(choice)", fixed = TRUE)
+  expect_match(
+    query("svy: tab choice arm"),
+    "interact(choice, arm)",
+    fixed = TRUE
+  )
+  expect_match(
+    query("svy: tab choice arm, row"),
+    "group_by(choice, arm)",
+    fixed = TRUE
+  )
+  expect_match(
+    query("svy: tab choice arm, col"),
+    "group_by(arm, choice)",
+    fixed = TRUE
+  )
+  expect_identical(
+    query("svy: tabulate choice arm, column se ci"),
+    query("svy: tab choice arm, ci col se")
+  )
+  expect_match(query("svy: tab choice, se ci"), "xlogit")
+  expect_match(
+    query("svy: tab choice arm, pearson"),
+    "~choice + arm",
+    fixed = TRUE
+  )
+  expect_match(
+    query("svy: tab choice arm, wald noadjust"),
+    '"Wald"',
+    fixed = TRUE
+  )
+  expect_match(query("svy: tab choice arm, wald"), '"adjWald"', fixed = TRUE)
+  expect_match(
+    query("svy, subpop(if arm == 1): mean score"),
+    "~score, subset(design, arm",
+    fixed = TRUE
+  )
+  expect_identical(
+    query("svyset cluster [pw=weight], strata(region)"),
+    query("svyset cluster [pweight=weight], strata(region)")
+  )
+})

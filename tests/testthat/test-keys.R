@@ -178,7 +178,7 @@ test_that("duplicate identity distinguishes NaN and stored SPSS missing codes", 
   tagged <- tibble::tibble(
     id = c(NA, haven::tagged_na("a"), haven::tagged_na("b"), NaN, NaN, 1)
   )
-  expect_identical(duplicates_tag(tagged, id)$dup, c(2L, 2L, 2L, 1L, 1L, 0L))
+  expect_identical(duplicates_tag(tagged, id)$dup, c(0L, 0L, 0L, 1L, 1L, 0L))
   expect_error(isid(tagged, id, .missing = TRUE), "does not uniquely identify")
   spss <- tibble::tibble(
     id = haven::labelled_spss(

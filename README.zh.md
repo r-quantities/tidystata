@@ -62,16 +62,18 @@ findit("egen rowmean")
 
 ``` r
 codebook(lifeexp)
-#> # A tibble: 6 x 5
-#>   variable  label                    type             n unique
-#>   <chr>     <chr>                    <chr>        <int>  <int>
-#> 1 region    Region                   double+label    68      3
-#> 2 country   Country                  character       68     68
-#> 3 popgrowth Avg. annual % growth     double          68     32
-#> 4 lexp      Life expectancy at birth double          68     20
-#> 5 gnppc     GNP per capita           double          67     64
-#> 6 safewater Safe water               double          54     32
+#> # A tibble: 6 x 7
+#>   variable  label                    type             n miss_n miss_pct unique
+#>   <chr>     <chr>                    <chr>        <int>  <int>    <dbl>  <int>
+#> 1 region    Region                   double+label    68      0     0         3
+#> 2 country   Country                  character       68      0     0        68
+#> 3 popgrowth Avg. annual % growth     double          68      0     0        32
+#> 4 lexp      Life expectancy at birth double          68      0     0        20
+#> 5 gnppc     GNP per capita           double          67      1     1.47     64
+#> 6 safewater Safe water               double          54     14    20.6      32
 ```
+
+`codebook()` 默认显示缺失值数量和百分比。使用 `profile_data(lifeexp)` 按变量类型汇总。
 
 ### summ()：汇总统计
 
@@ -135,7 +137,9 @@ tab1(lifeexp_tab, region:lexp_70)
 #> 2 TRUE     47    69.1 100    69.1     100
 ```
 
-`tab2()` 将联合频数排列成交叉表，地区为行，预期寿命类别为列。
+`tab2()` 将联合频数排列成交叉表，地区为行，预期寿命类别为列。 使用 `fre2(lifeexp_tab, region, lexp_70, .pct = "row")` 查看行百分比。 用 `.drop = FALSE` 保留未出现的类别，用 `.fisher = TRUE` 对二乘二列联表进行精确检验。 对于多选题，`mrtab(d, q1:q5)` 分别计算占受访者和占全部选择次数的百分比。 默认只统计至少选择一项的受访者。若要计入已作答但未选择任何选项的人，请设置 `.include = TRUE`。
+
+`tab()` 和 `tab2()` 默认保留缺失回答，对应 Stata 的 `tabulate, missing`。设置 `.missing = FALSE` 仅统计完整观测。频数权重必须是整数，权重为零的观测不参与计算。 `summ()` 返回未经缩放的中位绝对偏差，与 `egen mad()` 一致。
 
 ``` r
 tab2(lifeexp_tab, region:lexp_70)

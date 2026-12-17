@@ -13,9 +13,9 @@
 #' * `row_var()`: Calculate the sample variance within each row.
 #' * `row_sd()`: Calculate the sample standard deviation within each row.
 #' * `row_unique()`: Count distinct values within each row, counting missing
-#'   values as one category.
+#'   values and distinguishing Stata tags.
 #' * `row_nvals()`: Count distinct non-missing values within each row by
-#'   default; use `.missing = TRUE` to count missing values as one category.
+#'   default; use `.missing = TRUE` to count missing values and distinguish tags.
 #' * `row_miss()`: Count missing values within each row.
 #' * `row_non_miss()`: Count non-missing values within each row.
 #'
@@ -91,7 +91,7 @@
 #' distinct values without dropping their identities through numeric
 #' conversion. This includes compatible factors, labelled vectors,
 #' calendar/measured vectors, `integer64`,
-#' list columns, and complex vectors. Missing values count as one category in
+#' list columns, and complex vectors. Distinct Stata tags count separately in
 #' `row_unique()` and are omitted by `row_nvals()` unless `.missing = TRUE`.
 #' List elements are compared as whole values rather than flattened. For extrema
 #' and distinct counts, common-type conversion must preserve each original value's
@@ -99,7 +99,7 @@
 #' observed value into a missing value produce an error; harmonize those
 #' definitions explicitly before combining the columns.
 #'
-#' `row_miss()` and `row_non_miss()` use each original column's `is.na()`
+#' `row_miss()` and `row_non_miss()` count empty strings and use each column's `is.na()`
 #' result. Scalar missing list elements are missing; `NULL` and empty list
 #' elements are observed.
 #'
@@ -216,7 +216,7 @@ row_nvals <- function(..., .missing = FALSE) {
   row_reject_na_rm(..., fn = "row_nvals")
   # Select the columns once for both counts.
   data <- row_input(...)
-  out <- row_unique_count(data)
+  out <- row_unique_count(data, include_tags = .missing)
   if (.missing) {
     return(out)
   }
@@ -238,27 +238,57 @@ row_non_miss <- function(...) {
   ncol(data) - row_missing_count(data)
 }
 
-row_unique_count <- function(data, call = rlang::caller_env()) {
-  if (all(vapply(data, row_plain_numeric, logical(1)))) {
+row_unique_count <- function(
+  data,
+  call = rlang::caller_env(),
+  include_tags = TRUE
+) {
+  tagged <- include_tags &&
+    any(vapply(
+      data,
+      function(x) {
+        is.double(x) && anyNA(x) && any(haven::is_tagged_na(x))
+      },
+      logical(1)
+    ))
+  if (!tagged && all(vapply(data, row_plain_numeric, logical(1)))) {
     return(row_unique_dbl(unname(as.list(data))))
   }
   values <- row_common_values(data, call)
   keys <- as.double(vctrs::vec_match(values, values))
-  keys[unlist(lapply(data, is.na), use.names = FALSE)] <- NA_real_
+  keys[unlist(lapply(data, row_missing_mask), use.names = FALSE)] <- NA_real_
+  if (tagged) {
+    # Positive keys identify observed values. Negative keys distinguish
+    # missing tags even when the common-type conversion discarded them.
+    tags <- unlist(
+      lapply(data, function(x) {
+        if (is.double(x)) haven::na_tag(x) else rep(NA_character_, length(x))
+      }),
+      use.names = FALSE
+    )
+    keep <- !is.na(tags)
+    keys[keep] <- -match(tags[keep], unique(tags[keep]))
+  }
   row_unique_dbl(row_key_columns(keys, nrow(data), ncol(data)))
 }
 
 # Missing values per row, from each column's is.na() as is.na() on the data
 # frame gives them. Plain vectors are read natively; other classes pass their
 # is.na() result, which keeps methods such as SPSS user-missing values.
+row_missing_mask <- function(x) {
+  if (is.character(x) || is.factor(x)) stata_missing(x) else is.na(x)
+}
+
 row_missing_count <- function(data) {
   plain <- vapply(
     data,
-    function(x) row_plain_numeric(x) || (is.character(x) && !is.object(x)),
+    function(x) {
+      row_plain_numeric(x) || (is.character(x) && !is.object(x) && !("" %in% x))
+    },
     logical(1)
   )
   columns <- unname(as.list(data))
-  columns[!plain] <- lapply(columns[!plain], is.na)
+  columns[!plain] <- lapply(columns[!plain], row_missing_mask)
   valid <- vapply(
     columns[!plain],
     function(x) is.logical(x) && is.null(dim(x)) && length(x) == nrow(data),
@@ -603,8 +633,12 @@ row_numeric_summary <- function(
     columns <- row_kernel_columns(data)
     switch(
       operation,
-      sum = row_sum_dbl(columns, na.rm),
-      mean = row_mean_dbl(columns, na.rm),
+      sum = row_sum_dbl(columns, na.rm, isTRUE(.Machine$sizeof.longdouble > 0)),
+      mean = row_mean_dbl(
+        columns,
+        na.rm,
+        isTRUE(.Machine$sizeof.longdouble > 0)
+      ),
       median = row_median_dbl(columns, na.rm),
       var = row_var_dbl(columns, na.rm),
       sd = row_sd_dbl(columns, na.rm)

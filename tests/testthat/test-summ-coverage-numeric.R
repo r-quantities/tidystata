@@ -14,7 +14,7 @@ summ_cov_reference <- function(x) {
     return(c(
       counts,
       stats::setNames(
-        rep(NA_real_, 13),
+        c(rep(NA_real_, 12), 0),
         c(
           "min",
           "p25",
@@ -43,7 +43,7 @@ summ_cov_reference <- function(x) {
     p25 = unname(stats::quantile(observed, .25, type = 2)),
     p50 = stats::median(observed),
     mean = center,
-    mad = stats::mad(observed),
+    mad = stats::mad(observed, constant = 1),
     sd = spread,
     p75 = unname(stats::quantile(observed, .75, type = 2)),
     max = max(observed),
@@ -292,7 +292,7 @@ summ_cov_register(
     out <- api(df, x, .by = g, .stat = c("n", "missing", "sum", "mean"))
     expect_equal(out$n, c(2, 0))
     expect_equal(out$missing, c(0, 2))
-    expect_equal(out$sum, c(4, NA_real_))
+    expect_equal(out$sum, c(4, 0))
     expect_equal(out$mean, c(2, NA_real_))
   }
 )

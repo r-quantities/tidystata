@@ -81,7 +81,7 @@ cross_assert <- function(
 cross_run <- function(fn, x, y, flip = FALSE, row_name = "x", col_name = "y") {
   df <- tibble::tibble(x = x, y = y)
   names(df) <- c(row_name, col_name)
-  out <- fn(df, .flip = flip)
+  out <- fn(df, .flip = flip, .missing = TRUE)
   if (flip) {
     cross_assert(
       out,
@@ -460,14 +460,16 @@ cross_add(66, "reserved rename target collision errors", function(fn) {
 })
 cross_add(67, "combined header category collision errors", function(fn) {
   df <- tibble::tibble(x = c("a", "b"), y = c("x \\ y", "z"))
-  expect_error(fn(df), "unique|duplicate", ignore.case = TRUE)
+  expect_error(fn(df, .missing = TRUE), "unique|duplicate", ignore.case = TRUE)
 })
 cross_add(
   68,
-  "literal NA versus missing column collision errors",
+  "literal NA versus missing columns have distinct counts",
   function(fn) {
     df <- tibble::tibble(x = c("a", "b"), y = c("NA", NA))
-    expect_error(fn(df), "unique|duplicate", ignore.case = TRUE)
+    out <- fn(df, .missing = TRUE)
+    expect_equal(out[["NA"]][1:2], c(1, 0))
+    expect_equal(out[["<missing>"]][1:2], c(0, 1))
   }
 )
 cross_add(69, "column total reserved only for frequency margins", function(fn) {

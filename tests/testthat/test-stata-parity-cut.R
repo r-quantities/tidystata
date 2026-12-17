@@ -10,9 +10,8 @@ test_that("xtile() matches Stata's xtile, nquantiles()", {
       rows <- input$g == group & !is.na(input$x)
       x <- input$x[rows]
       expected <- groups[[paste0("q", n)]][rows]
-      if (anyNA(expected) || length(unique(x)) == 1L) {
-        # Stata refuses more groups than observations plus one, and xtile()
-        # refuses constant vectors.
+      if (anyNA(expected)) {
+        expect_error(xtile(x, n, labels = FALSE), "observation count")
         next
       }
       label <- paste("n =", n, "group", group)
@@ -34,18 +33,36 @@ test_that("xtile() matches Stata's xtile, nquantiles()", {
 
 test_that("cut_breaks() uses egen cut()'s left-closed intervals", {
   x <- cuts$x
-  observed <- !is.na(x)
-  # egen cut(), at(0 2.5 5 10) codes each value by the lower break; values
-  # outside the breaks are missing in Stata, and fall in the end intervals
-  # of cut_breaks(), which always spans the observed range.
-  coded <- cut_breaks(x, breaks = c(0, 2.5, 5, 10), labels = FALSE)
-  lower <- c(min(x, na.rm = TRUE), 0, 2.5, 5, 10)[coded]
-  inside <- observed & !is.na(cuts$c_in)
-  expect_identical(lower[inside], cuts$c_in[inside])
-  expect_identical(coded[inside] - 2L, as.integer(cuts$c_inic[inside]))
-  # Including the end points, egen cut(), at(-10 0 2.5 5 10 40) agrees on
-  # every value it codes (it leaves the maximum, 40, missing).
-  wide <- cut_breaks(x, breaks = c(-10, 0, 2.5, 5, 10, 40), labels = FALSE)
-  inside <- observed & !is.na(cuts$c_ic)
-  expect_identical(wide[inside] - 1L, as.integer(cuts$c_ic[inside]))
+  for (range in c("in", "wide")) {
+    narrow <- range == "in"
+    at <- if (narrow) c(0, 2.5, 5, 10) else c(-10, 0, 2.5, 5, 10, 40)
+    expected <- if (narrow) cuts$c_in else cuts$c_at
+    codes <- if (narrow) cuts$c_inic else cuts$c_ic
+    intervals <- cut_breaks(x, breaks = at)
+    expect_true(is.ordered(intervals))
+    expect_equal(at[as.integer(intervals)], expected)
+    expect_equal(cut_breaks(x, breaks = at, labels = NULL), expected)
+    expect_identical(
+      cut_breaks(x, breaks = at, labels = FALSE),
+      as.integer(codes)
+    )
+  }
+})
+
+test_that("xtile group limits include missing measurements as Stata does", {
+  ref <- stata_fixture("review-050")
+  expected <- stats::setNames(ref$value, ref$metric)
+  expect_equal(expected[["quantile_short_rc"]], 198)
+  expect_error(xtile(1:2, n = 5), "observation count")
+  x <- c(1, 2, NA, NA, NA)
+  expect_equal(expected[["quantile_excluded_rc"]], 198)
+  expect_error(xtile(x, n = 5, wt = c(1, 1, 0, NA, 0)), "observation count")
+  for (kind in c("unweighted", "weighted")) {
+    wt <- if (kind == "weighted") rep(1, 5) else NULL
+    codes <- unname(expected[paste0("quantile_", kind, "_", 1:2)])
+    expect_stata_equal(
+      suppressWarnings(cut_quantile(x, n = 5, labels = FALSE, wt = wt)),
+      c(codes, NA, NA, NA)
+    )
+  }
 })

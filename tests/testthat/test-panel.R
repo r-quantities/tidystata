@@ -308,7 +308,7 @@ test_that("panel operators validate their input", {
   # Without the panel identifier, years repeat across panels.
   expect_error(
     dplyr::mutate(annual, l1 = stata_lag(x, time = year)),
-    "Supply the panel identifier"
+    "supply their identifiers with `id = panel_id`"
   )
   # With it, the hint points to the repeats instead.
   repeated <- tibble::tibble(id = 1, year = c(2001, 2001), x = 1:2)
@@ -387,4 +387,12 @@ test_that("panel operators report invalid input", {
     stata_lag(1:3, time = 1:3, unit = "day")
     stata_diff(letters[1:3], time = 1:3)
   })
+})
+
+test_that("a supplied panel identifier leaves duplicate times as the diagnosis", {
+  expect_error(stata_lag(1:3, time = c(1, 1, 2)), "id = panel_id")
+  expect_error(
+    stata_diff(1:6 + 0, time = c(1, 1, 1, 2, 3, 1), id = c(1, 1, 2, 2, 2, 3)),
+    "once per panel"
+  )
 })

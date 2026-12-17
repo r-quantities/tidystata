@@ -31,10 +31,12 @@ for (case_name in names(empty_cases)) {
             "iqr",
             "skew",
             "kurtosis",
-            "se",
-            "sum"
+            "se"
           )
         )
+        if (detailed) {
+          expect_equal(out$sum, 0)
+        }
         expect_true(all(is.na(unlist(out[moments]))))
         expect_false(any(is.nan(unlist(out[moments]))))
         if (detailed) expect_equal(out$miss_n, length(x))
@@ -79,7 +81,7 @@ test_that("tabstat supports sum with missing values", {
   expect_equal(out$mean, c(1, 2))
 })
 
-test_that("sum is missing when there are no observed values", {
+test_that("sum is zero when there are no observed values", {
   expect_warning(
     out <- tabstat(
       tibble::tibble(x = c(NA_real_, NA_real_)),
@@ -88,7 +90,7 @@ test_that("sum is missing when there are no observed values", {
     "entirely missing"
   )
   expect_equal(out$n, 0)
-  expect_identical(out$sum, NA_real_)
+  expect_identical(out$sum, 0)
 })
 
 test_that("grouped summaries retain all-missing groups and missing keys", {
@@ -105,7 +107,7 @@ test_that("grouped summaries retain all-missing groups and missing keys", {
   expect_equal(nrow(out), 3L)
   expect_equal(out$n, c(0, 1, 0))
   expect_equal(out$missing, c(2, 0, 1))
-  expect_equal(out$sum, c(NA, 4, NA))
+  expect_equal(out$sum, c(0, 4, 0))
   expect_true(anyNA(out$g))
 })
 
@@ -319,7 +321,7 @@ test_that("integer and logical columns summarise in place like their doubles", {
     list(),
     list(.detail = TRUE),
     list(.by = quote(g), .detail = TRUE),
-    list(.wt = quote(w), .detail = TRUE),
+    list(.wt = quote(ceiling(10 * w)), .detail = TRUE),
     list(.wt = quote(w), .by = quote(g), .wt_type = "analytic"),
     list(.stat = c("sum", "p10", "iqr", "skew", "kurtosis"))
   )) {

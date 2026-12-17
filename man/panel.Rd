@@ -7,11 +7,11 @@
 \alias{stata_diff}
 \title{Calculate panel lags, leads and differences}
 \usage{
-stata_lag(x, n = 1L, time, delta = 1, unit = NULL)
+stata_lag(x, n = 1L, time, delta = 1, unit = NULL, id = NULL)
 
-stata_lead(x, n = 1L, time, delta = 1, unit = NULL)
+stata_lead(x, n = 1L, time, delta = 1, unit = NULL, id = NULL)
 
-stata_diff(x, n = 1L, time, delta = 1, unit = NULL)
+stata_diff(x, n = 1L, time, delta = 1, unit = NULL, id = NULL)
 }
 \arguments{
 \item{x}{A vector. \code{stata_diff()} needs a numeric, logical, \code{Date}, date-time
@@ -52,6 +52,12 @@ weeks). For date-times, seconds measure elapsed time; minute and larger
 periods use the local clock of their time zone. Must be \code{NULL} for numbers.
 Period classes accept \code{NULL} or their exact natural unit (\code{"week"},
 \code{"month"} or \code{"quarter"}).}
+
+\item{id}{Optional atomic vector of panel identifiers, one per value of
+\code{x}. The default \code{NULL} treats the supplied vectors as one panel.
+Equal identifiers form a panel, including missing identifiers. Different Stata missing tags
+define different panels. Inside
+grouped \code{\link[dplyr:mutate]{dplyr::mutate()}}, identifiers apply within the current group.}
 }
 \value{
 A vector with the length and row order of \code{x}, with \code{NA} where the
@@ -66,9 +72,9 @@ Missing times do not mask values in this case.
 \description{
 Time-aware versions of \code{\link[dplyr:lag]{dplyr::lag()}} and \code{\link[dplyr:lead]{dplyr::lead()}}, following Stata's
 time-series operators after \code{xtset}. Values are found by time rather than row
-position, so gaps give missing values and row order does not matter. Use them
-in \code{\link[dplyr:mutate]{dplyr::mutate()}} with the panel identifier in \code{.by} or
-\code{\link[dplyr:group_by]{dplyr::group_by()}}.
+position, so gaps give missing values and row order does not matter.
+Supply the panel identifier in \code{id} or use \code{\link[dplyr:mutate]{dplyr::mutate()}} with
+\code{.by} or \code{\link[dplyr:group_by]{dplyr::group_by()}}.
 \itemize{
 \item \code{stata_lag()}: Retrieve the value from \code{n} periods earlier.
 \item \code{stata_lead()}: Retrieve the value from \code{n} periods later.
@@ -95,8 +101,8 @@ sequences, where the previous record is wanted however long ago it was, use
 \code{dplyr::lag()}.
 
 Time values must be unique within each panel (within the whole vector when
-there is no grouping), as Stata requires with "repeated time values within
-panel"; check them first with \code{\link[=isid]{isid()}}, such as \code{isid(data, id, year)}.
+\code{id} is \code{NULL} and there is no grouping). Check the key first with
+\code{\link[=isid]{isid()}}, such as \code{isid(data, id, year)}.
 Numeric times are matched exactly, so steps such as \code{0.1} should be rescaled
 to whole numbers first.
 }
@@ -114,6 +120,9 @@ dplyr::mutate(
   d_x = stata_diff(x, time = year),
   .by = id
 )
+
+# Compute all panels together, keeping the original row order
+dplyr::mutate(panel, change = stata_diff(x, time = year, id = id))
 
 # Monthly data stored as dates
 sales <- tibble::tibble(

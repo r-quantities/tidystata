@@ -21,22 +21,20 @@
 #' @param wt Optional finite, non-negative weights for `cut_quantile()`, one per
 #'   element of `x` or a scalar recycled to its length, like Stata's
 #'   `xtile ... [aweight = w]`. Cutpoints follow Stata's weighted percentile
-#'   rule. Zero-weight rows do not enter cutpoint estimation but still receive
-#'   codes; elements with a missing weight get a missing code. Not available
+#'   rule. Zero or missing weights give missing codes. Weights are unavailable
 #'   with `method = "rank"`.
-#' @param breaks Numeric cutpoints for `cut_breaks()`. The observed minimum and
-#'   maximum are added when values lie beyond the breaks. `NULL` uses the
-#'   observed median as an interior cutpoint. A single number supplies one
-#'   interior cutpoint, rather than the number of intervals.
-#' @param right For `cut_breaks()`, if `FALSE` (default), intervals are closed
-#'   on the left (`a <= x < b`), as in Stata's `egen cut()`; the last interval
-#'   also includes its upper end. If `TRUE`, they are closed on the right
-#'   (`a < x <= b`), and the first interval also includes its lower end, as in
-#'   [base::cut()] with `include.lowest = TRUE`.
-#' @param labels `NULL` (default) creates labels; `FALSE` returns integer
-#'   codes. Supply a character vector for custom labels, one per effective
-#'   group. For `cut_quantile()`, grouped data masks default to integer codes,
-#'   and `TRUE` explicitly requests labels.
+#' @param breaks For `cut_breaks()`, two or more increasing boundaries define
+#'   the covered range. A single number is an interior cutpoint. `NULL` uses
+#'   the median as an interior cutpoint.
+#' @param right The default `FALSE` with explicit boundaries uses `a <= x < b`,
+#'   as in Stata's `egen cut(), at()`. The `TRUE` extension uses right-closed
+#'   intervals spanning the data, including the minimum.
+#' @param labels With explicit boundaries and `right = FALSE`, `NULL` returns
+#'   lower boundaries, `FALSE` returns zero-based integer codes (`icodes`),
+#'   and `TRUE` (the default for `cut_breaks()`) returns ordered interval labels.
+#'   Other modes use one-based codes
+#'   with `FALSE` and interval labels by default, except for grouped quantiles.
+#'   A character vector supplies labels for the effective groups.
 #'
 #' @details
 #' **Quantile and rank groups**
@@ -61,26 +59,23 @@
 #' Inside grouped [dplyr::mutate()], each group has its own cutpoints and labels.
 #' Because those labels cannot be combined, `cut_quantile()` defaults to integer
 #' codes, like Stata's `xtile, by()`; `labels = TRUE` requests labels explicitly.
-#' `cut_length()` and `cut_breaks()` retain factor output in grouped data masks.
-#' For these functions, supply character labels or use `FALSE` for integer codes.
+#' `cut_length()` and the single-cutpoint convenience in `cut_breaks()`
+#' produce ordered factors by default.
 #'
 #' **Limits and interval endpoints**
 #'
-#' `cut_quantile()` rejects empty and all-missing inputs; constants are allowed
-#' only in rank mode. `cut_length()` and `cut_breaks()` reject constants and
-#' all-missing inputs. Equal-width intervals also require finite values.
+#' Quantile mode accepts 2 through the input length plus one groups. When
+#' weighted, the limit counts rows with positive weights. As in Stata,
+#' missing measurements can count toward the limit but receive no group code
+#' and do not enter the cutpoint calculation. A constant occupies group 1.
+#' Empty and all-missing quantile
+#' inputs are rejected. Equal-width intervals require finite, varying values.
+#' With explicit left-closed boundaries, values below the first boundary or
+#' at or above the final boundary receive missing results.
 #'
-#' `cut_breaks()` extends end intervals to the observed range. Stata's
-#' `egen cut(), at()` instead leaves values outside the breaks, including
-#' values at the last break, missing.
-#'
-#' @returns An ordered factor, or integer interval codes when `labels = FALSE`
-#'   or when `cut_quantile()` runs in a grouped data mask with default labels.
-#'   Results have the length and order of `x`; missing inputs and missing
-#'   weights give missing codes. All-missing inputs are rejected. Empty inputs
-#'   are rejected by `cut_quantile()` and `cut_length()`;
-#'   `cut_breaks(numeric(), breaks = 50)` returns an empty ordered factor,
-#'   or an empty integer vector with `labels = FALSE`.
+#' @returns Numeric lower endpoints for explicit left-closed boundaries,
+#'   integer codes when requested or in grouped quantile mode, and an
+#'   ordered factor for labelled results. Missing positions are preserved.
 #'
 #' @name cut
 #' @examples
@@ -88,7 +83,8 @@
 #'
 #' cut_length(1:20)
 #'
-#' cut_breaks(1:20, breaks = c(5, 15))
+#' cut_breaks(1:20, breaks = c(5, 10, 15))
+#' cut_breaks(1:20, breaks = c(5, 10, 15), labels = FALSE)
 #'
 #' cut_breaks(1:20, breaks = 10)
 #' @family variable generation functions
@@ -103,9 +99,11 @@ xtile <- function(
   method = c("quantile", "rank"),
   wt = NULL
 ) {
-  method <- rlang::arg_match(method)
+  method <- if (missing(method)) "quantile" else rlang::arg_match(method)
   # Interval labels use a decimal point: "[2,8,6,6]" would be ambiguous.
-  rlang::local_options(OutDec = ".")
+  if (!identical(getOption("OutDec"), ".")) {
+    rlang::local_options(OutDec = ".")
+  }
   x <- cut_numeric_input(x)
   if (is.logical(x) && is.null(dim(x))) {
     x <- as.integer(x)
@@ -127,8 +125,8 @@ xtile <- function(
       )
     }
     wt <- weights_check(wt, length(x), "wt")
-    # Observations with a missing weight get a missing code, as in Stata.
-    x[is.na(wt)] <- NA
+    # Excluded observations retain their original positions.
+    x[is.na(wt) | wt == 0] <- NA
   }
   observed <- x[!is.na(x)]
   if (length(observed) == 0L) {
@@ -178,9 +176,10 @@ xtile_quantile <- function(
   call = rlang::caller_env()
 ) {
   limits <- range(observed)
-  if (limits[[1L]] == limits[[2L]]) {
+  eligible <- if (is.null(wt)) length(x) else sum(wt > 0, na.rm = TRUE)
+  if (n < 2L || n > eligible + 1) {
     cli::cli_abort(
-      "Can't cut a vector with only one unique value.",
+      "{.arg n} must be between 2 and the observation count plus one.",
       call = call
     )
   }
@@ -287,12 +286,23 @@ cut_length <- function(x, n = 4, labels = NULL) {
     ))
   }
   breaks <- seq(min(observed), max(observed), length.out = n + 1)
-  cut_breaks(x, breaks = breaks, labels = labels)
+  if (breaks[[1L]] == breaks[[length(breaks)]]) {
+    cli::cli_abort("Can't cut a vector with only one unique value.")
+  }
+  rlang::local_options(OutDec = ".")
+  cut(
+    x,
+    breaks,
+    labels,
+    include.lowest = TRUE,
+    right = FALSE,
+    ordered_result = TRUE
+  )
 }
 
 #' @rdname cut
 #' @export
-cut_breaks <- function(x, breaks = NULL, labels = NULL, right = FALSE) {
+cut_breaks <- function(x, breaks = NULL, labels = TRUE, right = FALSE) {
   # Interval labels use a decimal point: "[0,5,1,25)" would be ambiguous.
   rlang::local_options(OutDec = ".")
   x <- cut_numeric_input(x)
@@ -301,6 +311,37 @@ cut_breaks <- function(x, breaks = NULL, labels = NULL, right = FALSE) {
   observed <- x[!is.na(x)]
   x_min <- if (length(observed)) min(observed) else Inf
   x_max <- if (length(observed)) max(observed) else -Inf
+  if (!is.null(breaks) && !length(breaks)) {
+    cli::cli_abort(
+      "{.arg breaks} must contain at least one numeric cutpoint or be NULL."
+    )
+  }
+  if (length(breaks) >= 2L && !right) {
+    breaks <- cut_numeric_input(breaks, "breaks")
+    if (
+      !is.numeric(breaks) ||
+        anyNA(breaks) ||
+        is.unsorted(breaks, strictly = TRUE)
+    ) {
+      cli::cli_abort(
+        "{.arg breaks} must be strictly increasing numeric values without missing values."
+      )
+    }
+    codes <- cut(x, breaks, labels = FALSE, right = FALSE)
+    if (is.null(labels)) {
+      return(breaks[codes])
+    }
+    if (identical(labels, FALSE)) {
+      return(codes - 1L)
+    }
+    return(cut(
+      x,
+      breaks,
+      labels = if (isTRUE(labels)) NULL else labels,
+      right = FALSE,
+      ordered_result = TRUE
+    ))
+  }
   if (x_min == x_max) {
     cli::cli_abort("Can't cut a vector with only one unique value.")
   }
@@ -331,7 +372,7 @@ cut_breaks <- function(x, breaks = NULL, labels = NULL, right = FALSE) {
     breaks = breaks,
     include.lowest = TRUE,
     right = right,
-    labels = labels,
+    labels = if (isTRUE(labels)) NULL else labels,
     ordered_result = TRUE
   )
 }

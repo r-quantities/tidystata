@@ -21,10 +21,10 @@
       Error in `xtile()`:
       ! `x` must contain non-missing observations.
     Code
-      xtile(rep(1, 4))
+      xtile(1:4, n = 6)
     Condition
       Error in `xtile()`:
-      ! Can't cut a vector with only one unique value.
+      ! `n` must be between 2 and the observation count plus one.
     Code
       xtile(1:4, wt = 1:4, method = "rank")
     Condition

@@ -157,7 +157,7 @@ joint_check <- function(
             if (is.list(x)) {
               return(isTRUE(is.na(x)[i]))
             }
-            is.na(x)[i]
+            is.na(x)[i] || (is.character(x) && x[i] == "")
           },
           logical(1)
         ))
@@ -173,8 +173,20 @@ joint_check <- function(
     expect_equal(real$percent[ix], pct)
     expect_equal(real$cum[ix], cumsum(pct))
     expect_equal(real$valid[ix], vpct)
-    expect_equal(real$valid_cum[ix], cumsum(vpct))
-    expect_equal(missing, sort(missing))
+    running <- cumsum(replace(vpct, missing, 0))
+    running[missing] <- NA_real_
+    expect_equal(real$valid_cum[ix], running)
+    if (
+      any(vapply(
+        data[measured],
+        function(x) is.character(x) && "" %in% x,
+        logical(1)
+      ))
+    ) {
+      expect_true(missing[1L])
+    } else {
+      expect_equal(missing, sort(missing))
+    }
     if (desc) {
       expect_equal(n[!missing], sort(n[!missing], decreasing = TRUE))
       expect_equal(n[missing], sort(n[missing], decreasing = TRUE))
@@ -241,7 +253,8 @@ joint_data_case <- function(
       data,
       tidyselect::all_of(measured),
       .by = tidyselect::all_of(groups),
-      .desc = desc
+      .desc = desc,
+      .missing = TRUE
     )
     joint_check(out, data, measured, groups, is_fre, desc)
     if (!is.null(category_order)) {
@@ -308,7 +321,7 @@ joint_data_case(
 joint_data_case("signed zero shares identity", tibble::tibble(x = c(0, -0, 1)))
 joint_add("adjacent floating point categories", function(fun, is_fre) {
   data <- tibble::tibble(x = c(.1 + .2, .3, .3))
-  out <- fun(data, x)
+  out <- fun(data, x, .missing = TRUE)
   if (!is_fre) {
     joint_check(out, data, "x")
     expect_identical(out$x, sort(unique(data$x)))
@@ -546,7 +559,7 @@ joint_add("existing grouping inherited when by omitted", function(fun, is_fre) {
   data <- tibble::tibble(g = c("a", "a", "b", "b"), x = c(1, NA, 2, 2))
   grouped <- dplyr::group_by(data, g)
   before <- grouped
-  joint_check(fun(grouped, x), data, "x", "g", is_fre)
+  joint_check(fun(grouped, x, .missing = TRUE), data, "x", "g", is_fre)
   expect_identical(grouped, before)
 })
 joint_add("explicit by overrides pre-existing grouping", function(fun, is_fre) {
@@ -616,7 +629,12 @@ joint_add("renamed selected column", function(fun, is_fre) {
 joint_add("logical computed expression", function(fun, is_fre) {
   data <- tibble::tibble(x = c(1, 2, 2, NA))
   expected <- tibble::tibble(high = data$x > 1)
-  joint_check(fun(data, high = x > 1), expected, "high", fre = is_fre)
+  joint_check(
+    fun(data, high = x > 1, .missing = TRUE),
+    expected,
+    "high",
+    fre = is_fre
+  )
 })
 joint_add("numeric computed expression", function(fun, is_fre) {
   data <- tibble::tibble(x = c(-2, 2, -1, 1))
@@ -645,7 +663,7 @@ joint_add("Unicode variable name", function(fun, is_fre) {
   # Windows R's C locale cannot translate CJK mask names to native encoding.
   # Capture only that known environmental diagnostic; any other warning escapes.
   native_warnings <- character()
-  out <- withCallingHandlers(fun(data), warning = function(w) {
+  out <- withCallingHandlers(fun(data, .missing = TRUE), warning = function(w) {
     msg <- conditionMessage(w)
     if (
       .Platform$OS.type == "windows" &&
@@ -708,12 +726,12 @@ joint_add(
   "literal Total category remains distinguishable",
   function(fun, is_fre) {
     data <- tibble::tibble(x = c("Total", "Total", "other", NA))
-    joint_check(fun(data, x), data, "x", fre = is_fre)
+    joint_check(fun(data, x, .missing = TRUE), data, "x", fre = is_fre)
   }
 )
 joint_add("literal subtotal labels remain categories", function(fun, is_fre) {
   data <- tibble::tibble(x = c("Valid Total", "Missing Total", "a", NA))
-  joint_check(fun(data, x), data, "x", fre = is_fre)
+  joint_check(fun(data, x, .missing = TRUE), data, "x", fre = is_fre)
 })
 joint_data_case(
   "descending counts keep missing values last",
@@ -828,15 +846,15 @@ joint_add(
     attr(data$x, "label") <- "Example label"
     attr(data, "source") <- "QA fixture"
     before <- serialize(data, NULL)
-    joint_check(fun(data, x), data, "x", fre = is_fre)
+    joint_check(fun(data, x, .missing = TRUE), data, "x", fre = is_fre)
     expect_identical(serialize(data, NULL), before)
   }
 )
 joint_add("row permutation preserves joint frequencies", function(fun, is_fre) {
   data <- tibble::tibble(x = c(1, 2, 2, NA, 1), y = c("a", "b", "b", "a", "b"))
   permuted <- data[c(5, 3, 1, 4, 2), ]
-  first <- fun(data)
-  second <- fun(permuted)
+  first <- fun(data, .missing = TRUE)
+  second <- fun(permuted, .missing = TRUE)
   joint_check(second, permuted, c("x", "y"), fre = is_fre)
   expect_equal(second, first)
 })
@@ -845,8 +863,8 @@ joint_add(
   function(fun, is_fre) {
     data <- tibble::tibble(x = c(1, 2, 2, NA))
     twice <- data[rep(seq_len(nrow(data)), 2), , drop = FALSE]
-    first <- fun(data, x)
-    second <- fun(twice, x)
+    first <- fun(data, x, .missing = TRUE)
+    second <- fun(twice, x, .missing = TRUE)
     joint_check(second, twice, "x", fre = is_fre)
     expect_equal(second$n, 2 * first$n)
     expect_equal(second$percent, first$percent)
@@ -862,7 +880,7 @@ joint_add(
       y = rep(c("a", "b", "a", NA), 5)
     )
     before <- data
-    out <- fun(data, x, y, .by = g)
+    out <- fun(data, x, y, .by = g, .missing = TRUE)
     joint_check(out, data, c("x", "y"), "g", is_fre)
     real <- out[!is.na(out$cum), , drop = FALSE]
     # Fifty copies of this complete period gave the original survey counts.
@@ -873,7 +891,7 @@ joint_add(
 )
 joint_add("matrix columns reject unsupported structure", function(fun, is_fre) {
   data <- tibble::tibble(x = matrix(1:6, nrow = 3))
-  expect_error(fun(data, x), "[Mm]atrix")
+  expect_error(fun(data, x, .missing = TRUE), "[Mm]atrix")
 })
 joint_add("missing selected column errors", function(fun, is_fre) {
   expect_error(fun(tibble::tibble(x = 1:3), absent))
@@ -883,7 +901,7 @@ joint_add(
   function(fun, is_fre) {
     data <- tibble::tibble(x = 1:3, y = 3:1)
     names(data) <- c("x", "x")
-    expect_error(fun(data, x))
+    expect_error(fun(data, x, .missing = TRUE))
   }
 )
 joint_add("NULL input is invalid", function(fun, is_fre) {

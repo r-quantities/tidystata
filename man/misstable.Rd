@@ -57,8 +57,7 @@ Computed columns are evaluated on ungrouped working data before missingness
 is summarized within groups. Create columns with grouped \code{\link[dplyr:mutate]{dplyr::mutate()}}
 first when a calculation needs to run separately within each group.
 
-Empty strings are treated as observed values, unlike in Stata. Use
-\code{\link[=na_if_value]{na_if_value()}} to convert them to missing values.
+Empty strings count as missing. Strings containing only spaces are observed.
 
 With \code{.all = FALSE}, variables are checked only if they contain missing
 values anywhere in the input. A message is displayed when none do. Summary
@@ -87,6 +86,7 @@ Other inspection functions:
 \code{\link[=browse]{browse()}},
 \code{\link[=codebook]{codebook()}},
 \code{\link{names}},
+\code{\link[=profile_data]{profile_data()}},
 \code{\link[=var_type]{var_type()}},
 \code{\link[=variables]{variables()}}
 }

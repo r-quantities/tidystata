@@ -490,6 +490,14 @@ for (case_name in names(type_contract_cases)) {
     if (case_name != "raw") {
       states$missing <- case[[1]][NA_integer_]
     }
+    # Keep each observed class plus empty/missing representatives for
+    # atomic, categorical, list, calendar and labelled dispatch on CRAN.
+    if (
+      stress_tier() == "cran" &&
+        !case_name %in% c("double", "factor", "list", "datetime", "spss")
+    ) {
+      states <- states["observed"]
+    }
     for (state in names(states)) {
       test_that(paste("type contract", case_name, state), {
         x <- states[[state]]
@@ -845,5 +853,5 @@ test_that("descriptive labels improve codebook without changing numeric eligibil
   expect_identical(out$unique, 2L)
   expect_identical(as_numeric(x), rep(NA_real_, 3L))
   expect_message(expect_error(summ(data), "None"), "non-numeric")
-  expect_equal(tab(data)$n, c(1L, 1L, 1L))
+  expect_equal(tab(.missing = TRUE, data)$n, c(1L, 1L, 1L))
 })

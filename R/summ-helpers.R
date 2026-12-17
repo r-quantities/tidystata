@@ -1,4 +1,12 @@
 summ_keep_measured <- function(.data, .data_num, group_vars) {
+  if (
+    identical(class(.data), "data.frame") &&
+      length(attributes(.data)) == 3L &&
+      all(group_vars %in% names(.data)) &&
+      !anyDuplicated(names(.data))
+  ) {
+    return(dplyr::bind_cols(.data[group_vars], .data_num))
+  }
   out <- .data |>
     dplyr::ungroup() |>
     dplyr::select(
@@ -41,10 +49,16 @@ summ_metadata <- function(data, keep_all) {
     type <- var_type(var, abbr = TRUE)
     summable <- is_summable_chr(type)
     retained <- summable || keep_all
+    # A known observation rules out an all-missing warning. The native
+    # grouped path detects missing values as it gathers the column.
+    defer_mask <- is.null(attributes(var)) &&
+      typeof(var) %in% c("double", "integer", "logical") &&
+      length(var) > 0L &&
+      !is.na(var[[1L]])
     list(
       type = type,
       unit = if (retained) var_unit(var) else NA_character_,
-      missing = if (retained) is.na(var) else NULL,
+      missing = if (retained && !defer_mask) is.na(var) else NULL,
       summable = summable
     )
   })
@@ -225,7 +239,15 @@ summ_variable <- function(
   weight_type = "frequency",
   metadata
 ) {
-  kept <- lapply(locs, function(loc) loc[!metadata$missing[loc]])
+  missing <- metadata$missing
+  if (is.null(missing)) {
+    missing <- is.na(var)
+  }
+  kept <- if (!is.object(missing) && is.logical(missing) && !anyNA(missing)) {
+    if (any(missing)) group_observed_rows(locs, missing) else locs
+  } else {
+    lapply(locs, function(loc) loc[!missing[loc]])
+  }
   n_val <- lengths(kept)
   many_small <- length(locs) > 1L && sum(n_val) <= 1000 * length(locs)
   weighted <- !is.null(weights)
@@ -486,7 +508,7 @@ summ_data <- function(
     column <- do.call(vctrs::vec_c, lapply(blocks, `[[`, statistic))
     vctrs::vec_slice(column, rows)
   })
-  stats <- tibble::as_tibble(stats::setNames(columns, requested))
+  stats <- tibble::new_tibble(stats::setNames(columns, requested))
   if (calendar) {
     date <- metadata[[summ_vars[[1L]]]]$type == "date"
     for (statistic in intersect(names(stats), calendar_spreads)) {
@@ -514,6 +536,70 @@ summ_data <- function(
   out
 }
 
+summ_integer_groups <- function(data, group_vars, metadata, stat, weights) {
+  vars <- names(metadata)
+  columns <- data[vars]
+  if (
+    length(attributes(data)) > 3L ||
+      !all(vapply(
+        columns,
+        function(x) {
+          is.null(attributes(x)) &&
+            typeof(x) %in% c("integer", "logical", "double")
+        },
+        logical(1)
+      ))
+  ) {
+    return(NULL)
+  }
+  multi <- length(group_vars) > 1L
+  if (multi) {
+    keys <- data[group_vars]
+    if (
+      length(keys) != 2L ||
+        any(vapply(keys, function(x) !is.null(attributes(x)), logical(1)))
+    ) {
+      return(NULL)
+    }
+    txt <- which(vapply(keys, is.character, logical(1)))
+    if (length(txt) != 1L || !is.integer(keys[[3L - txt]])) {
+      return(NULL)
+    }
+    pair <- summary_pair_keys(keys[[txt]], keys[[3L - txt]])
+    if (is.null(pair)) {
+      return(NULL)
+    }
+    key <- pair[[1L]]
+  } else {
+    key <- data[[group_vars]]
+    if (typeof(key) != "integer" || !is.null(attributes(key))) return(NULL)
+  }
+  result <- if (!length(stat)) {
+    stat <- c("n", "unique", "min", "mean", "sd", "max")
+    summary_integer_default(key, columns)
+  } else if (is.null(weights)) {
+    summary_integer_groups(key, columns, "n" %in% stat, "sd" %in% stat)
+  } else {
+    weighted_integer_means(key, columns, weights)
+  }
+  if (is.null(result)) {
+    return(NULL)
+  }
+  ids <- result[[1L]]
+  out <- if (multi) {
+    first <- pair[[2L]][ids]
+    as.list(vctrs::vec_slice(keys, rep(first, each = length(vars))))
+  } else {
+    stats::setNames(list(rep(ids, each = length(vars))), group_vars)
+  }
+  out$name <- rep(vars, length(ids))
+  types <- vapply(metadata, `[[`, character(1), "type", USE.NAMES = FALSE)
+  out$type <- rep(types, length(ids))
+  fields <- c("n", "mean", "sd", "unique", "min", "max")
+  values <- stats::setNames(result[-1L], fields[seq_len(length(result) - 1L)])
+  tibble::new_tibble(c(out, values[unique(stat)]))
+}
+
 summ_list <- function(
   .data,
   group_vars,
@@ -526,6 +612,23 @@ summ_list <- function(
   call = rlang::caller_env()
 ) {
   type <- rlang::arg_match(type)
+
+  if (
+    (length(group_vars) == 1L ||
+      (length(group_vars) > 1L &&
+        nrow(.data) >= 10000L &&
+        is.null(weights) &&
+        "sd" %in% .stat)) &&
+      (is.null(weights) || identical(.stat, "mean")) &&
+      is.null(names(.stat)) &&
+      ((!length(.stat) && !.detail) ||
+        ("mean" %in% .stat && all(.stat %in% c("n", "mean", "sd"))))
+  ) {
+    fast <- summ_integer_groups(.data, group_vars, metadata, .stat, weights)
+    if (!is.null(fast)) {
+      return(fast)
+    }
+  }
 
   types <- vapply(metadata, `[[`, character(1), "type")
   numeric <- names(types)[!types %in% c("date", "dttm", "time")]
@@ -566,7 +669,11 @@ summ_list <- function(
     metadata = metadata
   )
 
-  if (!is.null(numeric) && nrow(numeric) > 0) {
+  if (
+    !is.null(numeric) &&
+      nrow(numeric) > 0 &&
+      !all(numeric$type %in% c("dbl", "int", "lgl"))
+  ) {
     numeric <- numeric |>
       dplyr::mutate(
         name = dplyr::case_when(

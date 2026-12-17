@@ -49,10 +49,12 @@ test_that("spearman() p-values fall back to the normal approximation", {
   perfect <- spearman(tibble::tibble(x = 1:6, y = c(2, 4, 6, 8, 10, 12)), x, y)
   expect_identical(perfect$r, 1)
   expect_equal(perfect$p, 0.0028581234031695192, tolerance = 1e-12)
-  # Stata reports rho = 1 for a constant variable; tidystata returns NA.
-  constant <- spearman(tibble::tibble(x = 1:5, y = 1), x, y)
-  expect_true(is.na(constant$r))
-  expect_true(is.na(constant$p))
+  expect_warning(
+    constant <- spearman(tibble::tibble(x = 1:5, y = 1), x, y),
+    "constant ranks"
+  )
+  expect_equal(constant$r, 1)
+  expect_equal(constant$p, 2 * stats::pnorm(-2))
 })
 
 test_that("spearman() reports invalid input", {
@@ -66,9 +68,12 @@ test_that("spearman() reports invalid input", {
 })
 
 
-test_that("spearman() retains rho but omits inference for two observations", {
-  out <- spearman(data.frame(x = c(1, 2), y = c(2, 1)), x, y)
+test_that("spearman() uses normal inference for two observations", {
+  expect_warning(
+    out <- spearman(data.frame(x = c(1, 2), y = c(2, 1)), x, y),
+    "two observations"
+  )
   expect_identical(out$n, 2L)
   expect_equal(out$r, -1)
-  expect_true(is.na(out$p))
+  expect_equal(out$p, 2 * stats::pnorm(-1))
 })

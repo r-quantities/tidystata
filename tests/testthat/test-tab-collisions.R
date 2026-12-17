@@ -87,9 +87,16 @@ for (.function_name in c("tab2", "fre2")) {
       )
       missing <- tibble::tibble(row = c("A", "B"), col = c("NA", NA_character_))
       expect_error(fn(combined, row, col), "Names must be unique")
-      expect_error(fn(missing, row, col), "must be unique")
+      out <- fn(missing, row, col)
+      expect_equal(out[["NA"]][1:2], c(1L, 0L))
+      expect_equal(out[["<missing>"]][1:2], c(0L, 1L))
+      missing$col <- c("NA", "<missing>")
+      missing[3L, ] <- list("C", NA_character_)
+      out <- fn(missing, row, col)
+      expect_equal(out[["<missing>"]][1:3], c(0L, 1L, 0L))
+      expect_equal(out[["<missing>1"]][1:3], c(0L, 0L, 1L))
       expect_identical(combined$col, c("row \\ col", "other"))
-      expect_identical(missing$col, c("NA", NA_character_))
+      expect_identical(missing$col, c("NA", "<missing>", NA_character_))
     }
   )
 }

@@ -821,7 +821,15 @@ test_that("summary sorting uses key values and preserves measured-variable order
     y = 5:8
   )
   for (fn in list(summ, tabstat)) {
-    out <- fn(input, y, x, .by = c(g, h), .sort = TRUE, .stat = "mean")
+    out <- fn(
+      input,
+      .missing = TRUE,
+      y,
+      x,
+      .by = c(g, h),
+      .sort = TRUE,
+      .stat = "mean"
+    )
     expect_equal(
       as.character(out$g),
       rep(c("high", "low", "low", NA), each = 2)
@@ -829,14 +837,17 @@ test_that("summary sorting uses key values and preserves measured-variable order
     expect_equal(out$h, rep(c(1, 1, 2, 0), each = 2))
     expect_equal(out$name, rep(c("y", "x"), 4))
     expect_equal(
-      fn(input, x, .by = g, .stat = "n", .sort = FALSE)$g,
+      fn(input, .missing = TRUE, x, .by = g, .stat = "n", .sort = FALSE)$g,
       input$g[c(1, 2, 4)]
     )
     expect_equal(
-      fn(input, x, .by = g, .stat = "n")$g,
+      fn(input, .missing = TRUE, x, .by = g, .stat = "n")$g,
       factor(c("high", "low", NA), levels = c("high", "low"))
     )
-    expect_error(fn(input, .sort = NA), "must be `TRUE` or `FALSE`")
+    expect_error(
+      fn(input, .missing = TRUE, .sort = NA),
+      "must be `TRUE` or `FALSE`"
+    )
   }
 })
 
@@ -847,7 +858,13 @@ test_that("summary empty-row removal is independent of missing-key removal", {
     day = as.Date(c("2024-01-01", NA, "2024-01-03"))
   )
   for (fn in list(summ, tabstat)) {
-    out <- fn(input, .by = g, .drop_empty = TRUE, .stat = "mean")
+    out <- fn(
+      input,
+      .missing = TRUE,
+      .by = g,
+      .drop_empty = TRUE,
+      .stat = "mean"
+    )
     expect_equal(out$numeric$g, c("a", NA))
     expect_equal(out$date$g, c("b", NA))
     expect_false("n" %in% names(out$numeric))
@@ -1008,4 +1025,12 @@ test_that("an empty datetime timezone uses the session timezone", {
     out$mean,
     format(as.POSIXct(1800, origin = "1970-01-01"), "%Y-%m-%d %H:%M")
   )
+})
+
+test_that("tabstat preserves missing group keys while omitting missing measurements", {
+  d <- data.frame(g = c("A", NA, NA), x = c(1, 3, NA))
+  out <- tabstat(d, x, .by = g)
+  expect_equal(out$g, c("A", NA))
+  expect_equal(out$mean, c(1, 3))
+  expect_equal(tabstat(d, x, .by = g, .missing = FALSE)$mean, 1)
 })

@@ -117,7 +117,7 @@ test_that("tab2: NAs in row variable only", {
     x = c(NA, NA, 1, 1, 2, 2, NA),
     y = c("a", "b", "a", "b", "a", "b", "a")
   )
-  result <- tab2(df, x, y)
+  result <- tab2(.missing = TRUE, df, x, y)
   expect_true(any(is.na(result[[1]])))
 })
 
@@ -126,7 +126,7 @@ test_that("tab2: NAs in column variable only", {
     x = c(1, 1, 2, 2, 3, 3),
     y = c("a", NA, "b", NA, "a", "b")
   )
-  result <- tab2(df, x, y)
+  result <- tab2(.missing = TRUE, df, x, y)
   expect_true(any(grepl("NA", names(result))))
 })
 
@@ -135,7 +135,7 @@ test_that("tab2: NAs in both variables", {
     x = c(1, NA, 2, NA, 1),
     y = c("a", "b", NA, NA, "a")
   )
-  result <- tab2(df, x, y)
+  result <- tab2(.missing = TRUE, df, x, y)
   expect_true(nrow(result) >= 2)
   expect_true(ncol(result) >= 3)
 })
@@ -145,7 +145,7 @@ test_that("tab2: all rows have at least one NA", {
     x = c(1, NA, 2, NA),
     y = c(NA, "a", NA, "b")
   )
-  result <- tab2(df, x, y)
+  result <- tab2(.missing = TRUE, df, x, y)
   expect_setequal(names(result)[-1], c("a", "b", "NA"))
   expect_equal(result$`NA`[!is.na(result[[1]])], c(1, 1))
   expect_equal(result$a[is.na(result[[1]])], 1)
@@ -698,9 +698,19 @@ test_that("the weight column is not tabulated when no variables are selected", {
 
 test_that("blank headers keep factor and raw-value order", {
   factor_y <- factor(c("lo", "", "hi"), levels = c("lo", "hi", ""))
-  out <- tab2(tibble::tibble(x = c("a", "a", "b"), y = factor_y), x, y)
+  out <- tab2(
+    .missing = TRUE,
+    tibble::tibble(x = c("a", "a", "b"), y = factor_y),
+    x,
+    y
+  )
   expect_named(out, c("x \\ y", "lo", "hi", "<empty>"))
-  out <- tab2(tibble::tibble(x = c("a", "a"), y = c("10", "")), x, y)
+  out <- tab2(
+    .missing = TRUE,
+    tibble::tibble(x = c("a", "a"), y = c("10", "")),
+    x,
+    y
+  )
   expect_named(out, c("x \\ y", "<empty>", "10"))
 })
 

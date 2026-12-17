@@ -128,6 +128,41 @@ findit_text_match <- function(text, template, pattern) {
   variables
 }
 
+# Match the abbreviated survey command and common option orders to the
+# corresponding interval recipe. Leave other prefixes and tests untouched.
+findit_svy_tab_tokens <- function(tokens) {
+  if (
+    length(tokens) < 4L ||
+      tokens[2L] != ":" ||
+      !tolower(tokens[3L]) %in% c("tab", "tabulate")
+  ) {
+    return(tokens)
+  }
+  tokens[3L] <- "tabulate"
+  comma <- match(",", tokens, nomatch = length(tokens) + 1L)
+  vars <- tokens[seq_len(comma - 1L)][-(1:3)]
+  opts <- tolower(tokens[seq_along(tokens) > comma])
+  opts[opts == "col"] <- "column"
+  if (
+    !findit_text_variables(vars) ||
+      anyDuplicated(opts) ||
+      !all(opts %in% c("cell", "row", "column", "se", "ci"))
+  ) {
+    return(tokens)
+  }
+  base <- intersect(opts, c("cell", "row", "column"))
+  if (length(vars) == 1L && !length(base) && length(opts)) {
+    return(c("svy", ":", "tabulate", vars, ",", "se", "ci"))
+  }
+  if (length(vars) == 2L && length(base) <= 1L) {
+    if (!length(base)) {
+      base <- "cell"
+    }
+    return(c("svy", ":", "tabulate", vars, ",", base, "se", "ci"))
+  }
+  tokens
+}
+
 findit_text_input <- function(query, arguments) {
   unchanged <- list(
     query = query,
@@ -160,10 +195,24 @@ findit_text_input <- function(query, arguments) {
       (nchar(word) >= 3L && any(startsWith(tolower(known), tolower(word))))
   }
   tokens[1L] <- commands
+  # Use the customisable srvyr template for the stratified PSU form.
+  if (
+    commands == "svyset" &&
+      length(tokens) == 12L &&
+      identical(tokens[3:5], c("[", "pw", "=")) &&
+      identical(tokens[7:10], c("]", ",", "strata", "(")) &&
+      tokens[12L] == ")"
+  ) {
+    tokens[4L] <- "pweight"
+  }
+  if (commands == "svy") {
+    tokens <- findit_svy_tab_tokens(tokens)
+  }
   comma <- which(tokens == ",")
   boundary <- if (length(comma)) comma[1L] else length(tokens) + 1L
   variables <- tokens[seq_len(boundary - 1L)][-1L]
-  if (!length(variables)) {
+  # A survey subpopulation prefix puts the first operand after a comma.
+  if (!length(variables) && commands != "svy") {
     return(unchanged)
   }
   options <- if (length(comma) && boundary < length(tokens)) {

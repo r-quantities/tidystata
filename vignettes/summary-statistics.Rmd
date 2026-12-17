@@ -122,7 +122,8 @@ unknown_centre <- scored |>
 unknown_centre |> summ(score, .by = centre, .stat = c("n", "mean"))
 ```
 
-Use `.missing = FALSE` to exclude missing **grouping keys**:
+Both functions retain missing **grouping keys** by default. Use
+`.missing = FALSE` to exclude them, as in Stata's `tabstat, by()`.
 
 ```{r exclude-missing-centre}
 unknown_centre |>
@@ -180,7 +181,7 @@ register |>
 ```
 
 The mean agrees, but `n` is now three. Weights must be finite and nonnegative;
-missing weights exclude rows with a message. These are descriptive weighting
+zero and missing weights exclude rows. Frequency weights must be integers. These are descriptive weighting
 rules, not design-based standard errors for a complex survey.
 
 ## Choose a convenient return form
@@ -207,10 +208,17 @@ Unsupported non-numeric columns are omitted with a message. `.keep_all = TRUE`
 keeps them for counts and distinct values. Labelled numeric variables use
 their codes; factors use level codes and produce a message. Select meaningful
 measurements instead of averaging category codes. Entirely missing columns
-still warn and remain with `n = 0` and `NA` statistics, including `sum`;
-`.drop_empty = TRUE` omits those rows.
+still warn and remain with `n = 0` and `sum = 0`. Use `.drop_empty = TRUE` to
+omit those rows. The median absolute deviation is the raw median of
+absolute deviations from the median, as in Stata's `egen mad()`. Multiply by
+1.4826 to obtain the default unweighted R scaling.
 
 ## Look at relationships next
+
+For sparse binary pairs, a fitted Spearman beta distribution can have
+undefined tails. StataNow 19.5 reports p = 1 in that case. tidystata returns
+the same result with a warning. Check the permutation distribution before
+interpreting a test on sparse or constant ranks.
 
 Do income and the two assessment items move together? `corr()` uses one common
 complete sample across all selected columns:
@@ -232,6 +240,31 @@ rank correlations on a common sample by default, with `.pairwise = TRUE` for
 pairwise samples. The tiny survey illustrates the interfaces, not evidence
 about programme effects. See the [correlation reference](https://socimh.github.io/tidystata/reference/corr.html)
 for additional options.
+
+## Use additional threads for large datasets
+
+tidystata uses one thread by default. For large surveys, try a whole number
+from 2 through 6 as a maximum. Save the previous setting so you can restore it.
+
+```r
+previous <- options(tidystata.threads = 4L)
+summ(survey, income, .by = centre)
+corr(survey, income, score1, score2)
+options(previous)
+```
+
+On builds with OpenMP, `profile_data()` and `codebook()` can also process
+ordinary integer columns in parallel for wide surveys with at least 256
+columns and up to 4,096 rows. Labelled items and dates keep their
+class-specific handling.
+
+On builds with OpenMP, eligible unweighted summaries with compact integer
+group codes and listwise Pearson correlations can use additional threads
+from 100,000 rows. The small examples here run serially. Independent groups
+and correlation pairs retain the original observation order. Actual speedups
+depend on group sizes, the number of variables and the available cores.
+Builds without OpenMP, unsupported settings and other calculations use one
+thread. Keep the default when running several R jobs at once.
 
 Return to [data preparation](inspect-and-prepare.html) to build measurements,
 or use [category tables](tabulation.html) for responses that are categories.

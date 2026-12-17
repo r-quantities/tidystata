@@ -416,8 +416,10 @@ test_that("stress invariant: cut_breaks() codes match findInterval()", {
   for (seed in stress_seeds) {
     x <- stress_random_frame(seed)$x
     breaks <- c(5, 10, 12.5)
-    codes <- as.integer(cut_breaks(x, breaks = breaks))
-    expect_identical(codes, findInterval(x, breaks) + 1L)
+    codes <- cut_breaks(x, breaks = breaks, labels = FALSE)
+    expected <- findInterval(x, breaks) - 1L
+    expected[expected %in% c(-1L, length(breaks) - 1L)] <- NA_integer_
+    expect_identical(codes, expected)
     widths <- cut_length(x, 4)
     ok <- !is.na(x)
     expect_false(is.unsorted(as.integer(widths[ok])[order(x[ok])]))

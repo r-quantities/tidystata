@@ -70,9 +70,11 @@ gives 50) and surrounding spaces, including non-breaking spaces, are accepted.
 Use \code{ignore} to remove other characters first: \code{ignore = "kg"} lets
 \code{"10 kg"} become 10.
 
-Invalid text becomes \code{NA} with a warning, like Stata's \code{force} option.
-\code{\link[readr:problems]{readr::problems()}} gives its positions and original values. Empty strings,
-\code{"NA"} and \code{"."} become missing without a warning; \code{"NaN"} becomes \code{NaN}.
+Invalid text and numeric overflow become \code{NA} with a warning, as with
+Stata's \code{force} option for unreadable values.
+Warnings shorten long values. \code{\link[readr:problems]{readr::problems()}} gives the positions
+and full original values. Empty strings, \code{"NA"} and \code{"."} become missing
+without a warning. \code{"NaN"} becomes \code{NaN}.
 Date strings are invalid; parse them with \code{\link[=as.Date]{as.Date()}} or \code{lubridate::ymd()}.
 
 Factors give their numeric level values only when every level, including

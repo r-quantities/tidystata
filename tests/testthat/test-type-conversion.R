@@ -587,3 +587,37 @@ test_that("destring() problems drop input names", {
   expect_warning(out <- destring(c(a = "x", b = "1")), "not a number")
   expect_identical(readr::problems(out)$actual, "x")
 })
+
+test_that("destring reports overflow through the usual parsing problems", {
+  for (text in list(
+    c("1e400", "-1e400", "4", "NaN", "Inf"),
+    c("1e400", "-1e400", paste0(seq_len(10000L), "e0")),
+    c(strrep("9", 400L), as.character(seq_len(10000L))),
+    c("1e400", rep("2", 10000))
+  )) {
+    expect_warning(out <- destring(text), "became `NA`")
+    positions <- which(is.infinite(suppressWarnings(as.numeric(text))))
+    expect_equal(readr::problems(out)$row, positions)
+    expect_true(all(is.na(out[positions])))
+    expect_false(any(is.infinite(out)))
+  }
+  expect_warning(out <- destring("Inf"), "not a number")
+  expect_true(is.na(out))
+})
+
+test_that("destring shortens long warning examples and keeps the full input", {
+  long <- strrep("9", 400L)
+  shown <- paste0(strrep("9", 60L), "\u2026")
+  message <- NULL
+  expect_warning(
+    out <- withCallingHandlers(
+      destring(c(long, "bad")),
+      warning = function(cnd) message <<- conditionMessage(cnd)
+    ),
+    regexp = "became `NA`"
+  )
+  expect_match(message, shown, fixed = TRUE)
+  expect_match(message, "bad", fixed = TRUE)
+  expect_false(grepl(long, message, fixed = TRUE))
+  expect_identical(readr::problems(out)$actual, c(long, "bad"))
+})

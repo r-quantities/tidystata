@@ -4,7 +4,7 @@
 \alias{codebook}
 \title{Inspect a dataset's codebook}
 \usage{
-codebook(.data, ...)
+codebook(.data, ..., .detail = TRUE)
 }
 \arguments{
 \item{.data}{A data frame, tibble, or data.table.}
@@ -13,14 +13,18 @@ codebook(.data, ...)
 <\code{\link[rlang:args_data_masking]{data-masking}}> Columns to select or compute with
 \code{\link[=select_or_transmute]{select_or_transmute()}}. Existing columns, selection helpers, and named
 expressions can be mixed. Omit to include all columns.}
+
+\item{.detail}{Include \code{miss_n} and \code{miss_pct} (0–100) before \code{unique}.
+Defaults to \code{TRUE}.
+The percentage is missing for zero rows.}
 }
 \value{
 An ungrouped table with one row per selected variable, in selection
-order, and columns \code{variable}, \code{type}, \code{n} (observed values), and \code{unique}
-(distinct observed values). A \code{label} column is included when labels are
+order, with \code{variable}, \code{type}, \code{n} (observed values), \code{miss_n},
+\code{miss_pct}, and \code{unique} (distinct observed values). A \code{label} column is included when labels are
 available. Empty or entirely missing columns have zero counts; selecting no
-columns returns zero rows with \code{variable}, \code{type}, \code{n}, and \code{unique}
-columns. The input's data.frame, tibble, or data.table container and
+columns returns zero rows with the same schema. The input's data.frame,
+tibble, or data.table container and
 supported preview settings are preserved; other subclasses are not
 reconstructed.
 }
@@ -33,7 +37,7 @@ labels of a dataset or selected columns.
 \itemize{
 \item Counts ignore existing groups. Data are ungrouped before selection, so
 grouping columns can be omitted. The input data remain unchanged.
-\item Missing values, including \code{NaN}, tagged missing values, and SPSS
+\item Missing values, including empty strings, \code{NaN}, tagged missing values, and SPSS
 user-missing values, are excluded.
 \item List columns count distinct elements without flattening; \code{NULL} and empty
 elements are included. Matrix and nested data-frame columns count complete
@@ -50,6 +54,8 @@ Unlabelled variables receive \code{NA} when a label column is present.
 \examples{
 # All variables
 codebook(lifeexp)
+
+codebook(lifeexp, .detail = FALSE)
 
 # Selected variables
 codebook(lifeexp, 1:4)
@@ -71,6 +77,7 @@ Other inspection functions:
 \code{\link[=browse]{browse()}},
 \code{\link[=misstable]{misstable()}},
 \code{\link{names}},
+\code{\link[=profile_data]{profile_data()}},
 \code{\link[=var_type]{var_type()}},
 \code{\link[=variables]{variables()}}
 }

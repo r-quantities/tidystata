@@ -6,12 +6,22 @@
 # and percentiles are weighted.
 
 # Evaluate `.wt` against the data and drop rows whose weight is missing.
-weights_prepare <- function(data, wt, call = rlang::caller_env()) {
+weights_prepare <- function(data, wt, type, call = rlang::caller_env()) {
   if (rlang::quo_is_null(wt)) {
     return(list(data = data, weights = NULL, column = NULL))
   }
   weights <- rlang::eval_tidy(wt, data)
-  weights <- weights_check(weights, nrow(data), ".wt", call = call)
+  # A clean double column needs neither conversion nor a missing-row mask.
+  complete <- is.double(weights) &&
+    is.null(attributes(weights)) &&
+    length(weights) == nrow(data) &&
+    weights_complete(weights)
+  if (!complete) {
+    weights <- weights_check(weights, nrow(data), ".wt", call = call)
+  }
+  if (type == "frequency" && any(weights != floor(weights), na.rm = TRUE)) {
+    cli::cli_abort("Frequency weights must be whole numbers.", call = call)
+  }
   expr <- rlang::quo_get_expr(wt)
   column <- if (
     rlang::is_symbol(expr) && rlang::as_string(expr) %in% names(data)
@@ -22,11 +32,16 @@ weights_prepare <- function(data, wt, call = rlang::caller_env()) {
   } else {
     NULL
   }
-  missing <- is.na(weights)
-  if (any(missing)) {
+  if (!complete && anyNA(weights)) {
+    missing <- is.na(weights)
     cli::cli_inform("Excluded {sum(missing)} row{?s} with missing weights.")
     data <- dplyr::dplyr_row_slice(data, which(!missing))
     weights <- weights[!missing]
+  }
+  if (any(weights == 0)) {
+    keep <- which(weights > 0)
+    data <- dplyr::dplyr_row_slice(data, keep)
+    weights <- weights[keep]
   }
   list(data = data, weights = weights, column = column)
 }
@@ -80,7 +95,7 @@ weights_scale <- function(weights, data, group_vars, type, groups = NULL) {
   id <- if (!is.null(groups)) {
     aggregation_group_id(groups, length(weights))
   } else if (length(group_vars)) {
-    vctrs::vec_group_id(data[group_vars])
+    vctrs::vec_group_id(stata_keys(data[group_vars]))
   } else {
     rep(1L, length(weights))
   }
@@ -100,11 +115,13 @@ weights_scale <- function(weights, data, group_vars, type, groups = NULL) {
 # Stata's percentile rule (as in `summarize, detail`, `_pctile` and `xtile`):
 # with cumulative weight W_i and target P = p * W, take the first x_i with
 # W_i > P; when W_i equals P, average x_i and x_(i+1). P is compared within
-# a relative sqrt(eps), so 10 * 0.3 counts as 3, as Stata's 10 * 30 / 100.
+# a relative 1e-7 for weighted inputs. Unit positions use rounding error only.
 weighted_quantile <- function(x, w, probs) {
   keep <- w > 0
-  x <- x[keep]
-  w <- w[keep]
+  if (!all(keep)) {
+    x <- x[keep]
+    w <- w[keep]
+  }
   if (!length(x)) {
     return(rep(NA_real_, length(probs)))
   }
@@ -115,7 +132,12 @@ weighted_quantile <- function(x, w, probs) {
   order_x <- order(x)
   x <- x[order_x]
   cumulative <- cumsum(w[order_x])
+  ordered_percentiles(x, cumulative, probs)
+}
+
+ordered_percentiles <- function(x, cumulative, probs) {
   total <- cumulative[[length(cumulative)]]
+  tolerance <- 1e-7 * total
   vapply(
     probs,
     function(p) {
@@ -126,7 +148,26 @@ weighted_quantile <- function(x, w, probs) {
         return(x[[length(x)]])
       }
       target <- p * total
-      tolerance <- sqrt(.Machine$double.eps) * total
+      # Search for the first weight inside or above the tolerance band.
+      # Compare the residual directly to preserve rounding at the boundary.
+      if (length(x) >= 1024L) {
+        lo <- 1
+        hi <- length(x)
+        while (lo < hi) {
+          mid <- floor((lo + hi) / 2)
+          if (cumulative[[mid]] - target < -tolerance) {
+            lo <- mid + 1
+          } else {
+            hi <- mid
+          }
+        }
+        if (lo < length(x)) {
+          if (abs(cumulative[[lo]] - target) <= tolerance) {
+            return(weights_midpoint(x[[lo]], x[[lo + 1]]))
+          }
+          return(x[[lo]])
+        }
+      }
       exact <- which(abs(cumulative - target) <= tolerance)
       if (length(exact) && exact[[1L]] < length(x)) {
         i <- exact[[1L]]
@@ -140,7 +181,35 @@ weighted_quantile <- function(x, w, probs) {
 
 # Unweighted percentiles use the same rule with every weight 1.
 stata_quantile <- function(x, probs) {
-  weighted_quantile(x, rep.int(1, length(x)), probs)
+  if (!length(x)) {
+    return(rep(NA_real_, length(probs)))
+  }
+  size <- length(x)
+  x <- x[order(x)]
+  # Unit weights put observation i at cumulative weight i. Check the lower
+  # endpoint explicitly rather than rounding a nearly integral target.
+  tolerance <- 2 * .Machine$double.eps * size
+  vapply(
+    probs,
+    function(p) {
+      if (p <= 0) {
+        return(x[[1L]])
+      }
+      if (p >= 1) {
+        return(x[[size]])
+      }
+      target <- p * size
+      first <- max(1, floor(target - tolerance))
+      if (first - target < -tolerance) {
+        first <- first + 1
+      }
+      if (first < size && abs(first - target) <= tolerance) {
+        return(weights_midpoint(x[[first]], x[[first + 1]]))
+      }
+      x[[floor(target) + 1]]
+    },
+    numeric(1)
+  )
 }
 
 # Keep finite midpoints finite without rounding away subnormal values.

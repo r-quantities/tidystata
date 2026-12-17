@@ -422,7 +422,7 @@ for (function_name in "summ") {
         expect_equal(out$iqr, as.difftime(4, units = "days"))
         expect_equal(
           out$mad,
-          as.difftime(stats::mad(c(0, 2, 4)), units = "days")
+          as.difftime(stats::mad(c(0, 2, 4), constant = 1), units = "days")
         )
       }
     )
@@ -447,7 +447,7 @@ for (function_name in "summ") {
         expect_equal(out$iqr, as.difftime(4, units = "days"))
         expect_equal(
           out$mad,
-          as.difftime(stats::mad(c(0, 2, 4)), units = "days")
+          as.difftime(stats::mad(c(0, 2, 4), constant = 1), units = "days")
         )
         expect_equal(out$se, as.difftime(2 / sqrt(3), units = "days"))
       }

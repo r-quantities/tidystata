@@ -20,8 +20,9 @@
 #' @details
 #' "First" follows the current row order.
 #' Unlike [duplicates_tag()], which counts the other rows sharing the same
-#' values, `is_first()` marks one row per group. Missing values include tagged
-#' and SPSS user-missing values.
+#' values, `is_first()` marks one row per group. Missing values include empty strings,
+#' tagged values and SPSS user-missing values. Distinct tags form separate
+#' groups with `.missing = TRUE`.
 #'
 #' @examples
 #' panel <- tibble::tibble(
@@ -71,11 +72,11 @@ is_first <- function(..., .missing = FALSE) {
   names(keys) <- paste0("key", seq_along(keys))
   keys <- vctrs::new_data_frame(keys, n = sizes[[1L]])
   # A row is first when its group id points to itself.
-  first <- vctrs::vec_duplicate_id(keys) == seq_len(nrow(keys))
+  first <- vctrs::vec_duplicate_id(stata_keys(keys)) == seq_len(nrow(keys))
   if (!.missing) {
     incomplete <- Reduce(
       `|`,
-      lapply(keys, detect_missing),
+      lapply(keys, stata_missing),
       logical(nrow(keys))
     )
     first[incomplete] <- FALSE

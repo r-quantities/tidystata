@@ -7,6 +7,7 @@
 #include <vector>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 
 using namespace cpp11;
@@ -78,14 +79,41 @@ writable::doubles row_extreme(list tb, bool maximum)
     return row_extreme(tb, false);
 }
 
-// Like rowSums(na.rm = TRUE) and rowMeans(na.rm = TRUE): accumulate column by
-// column in long double and divide before rounding, so results are identical
-// without first copying the columns into a matrix.
+// Like base R, accumulate in column order using the precision configured
+// for this R build, without first copying the columns into a matrix.
+template <typename Accumulator>
 writable::doubles row_total(list tb, bool average, bool na_rm)
 {
     row_data data = row_columns(tb);
     R_xlen_t nrow = data.nrow;
-    std::vector<long double> total(nrow, 0.0L);
+    // A short integer battery has an exact sum even on platforms where
+    // long double is double. Use integer storage until the final division.
+    const int* items[16];
+    bool integer_items = data.columns.size() <= 16;
+    for (R_xlen_t j = 0; integer_items && j < tb.size(); ++j) {
+        SEXP column = VECTOR_ELT(tb, j);
+        integer_items = TYPEOF(column) == INTSXP;
+        if (integer_items) items[j] = INTEGER_RO(column);
+    }
+    if (integer_items) {
+        writable::doubles out(nrow);
+        double* result = REAL(out);
+        for (R_xlen_t i = 0; i < nrow; ++i) {
+            if (i % 65536 == 0) check_user_interrupt();
+            int64_t sum = 0;
+            size_t count = 0;
+            for (size_t j = 0; j < data.columns.size(); ++j) {
+                const int x = items[j][i];
+                sum += x == NA_INTEGER ? 0 : x;
+                count += x != NA_INTEGER;
+            }
+            result[i] = row_defined(count, average ? 1 : 0, na_rm, data.columns.size())
+                ? static_cast<double>(average ? static_cast<Accumulator>(sum) / count : sum)
+                : NA_REAL;
+        }
+        return out;
+    }
+    std::vector<Accumulator> total(nrow, 0);
     std::vector<int> observed(nrow, 0);
     for (const numeric_view& column : data.columns) {
         for (R_xlen_t i = 0; i < nrow; ++i) {
@@ -105,14 +133,16 @@ writable::doubles row_total(list tb, bool average, bool na_rm)
     return out;
 }
 
-[[cpp11::register]] writable::doubles row_sum_dbl(list tb, bool na_rm)
+[[cpp11::register]] writable::doubles row_sum_dbl(list tb, bool na_rm, bool extended)
 {
-    return row_total(tb, false, na_rm);
+    return extended ? row_total<long double>(tb, false, na_rm) :
+        row_total<double>(tb, false, na_rm);
 }
 
-[[cpp11::register]] writable::doubles row_mean_dbl(list tb, bool na_rm)
+[[cpp11::register]] writable::doubles row_mean_dbl(list tb, bool na_rm, bool extended)
 {
-    return row_total(tb, true, na_rm);
+    return extended ? row_total<long double>(tb, true, na_rm) :
+        row_total<double>(tb, true, na_rm);
 }
 
 // Number of missing values in each row. Columns flagged in `masks` are

@@ -32,6 +32,8 @@
 #'   levels `"master only"`, `"using only"`, and `"matched"`.
 #'
 #' @details
+#' Stata extended missing keys match only identical tags.
+#'
 #' Missing key values match each other, as in Stata. When a non-key column
 #' exists in both tables, matched rows keep the values from `.data`, including
 #' missing values, as Stata does without `update`. Rows found only in `using`
@@ -181,10 +183,34 @@ merge_join <- function(master, other, by, relationship) {
   in_using <- merge_marker(c(names(master), names(other), in_master), "using")
   master[[in_master]] <- TRUE
   other[[in_using]] <- TRUE
+  # A regular join treats every tagged NA as ordinary NA. Include the tag
+  # as a secondary key while keeping the original column for output.
+  tag_keys <- character()
+  for (i in seq_along(by)) {
+    left <- if (is.null(names(by)) || !nzchar(names(by)[i])) {
+      by[[i]]
+    } else {
+      names(by)[i]
+    }
+    right <- by[[i]]
+    a <- master[[left]]
+    b <- other[[right]]
+    if (!(is.double(a) && anyNA(a)) && !(is.double(b) && anyNA(b))) {
+      next
+    }
+    a <- if (is.double(a)) haven::na_tag(a) else rep(NA_character_, length(a))
+    b <- if (is.double(b)) haven::na_tag(b) else rep(NA_character_, length(b))
+    if (any(!is.na(a)) || any(!is.na(b))) {
+      key <- merge_marker(c(names(master), names(other)), "tag")
+      master[[key]] <- a
+      other[[key]] <- b
+      tag_keys <- c(tag_keys, key)
+    }
+  }
   joined <- dplyr::full_join(
     master,
     other,
-    by = by,
+    by = c(by, tag_keys),
     relationship = switch(
       relationship,
       "1:1" = "one-to-one",
@@ -211,6 +237,9 @@ merge_join <- function(master, other, by, relationship) {
       )
     }
     joined[[shared_names[[i]]]] <- NULL
+  }
+  for (key in tag_keys) {
+    joined[[key]] <- NULL
   }
   joined[[in_master]] <- NULL
   joined[[in_using]] <- NULL

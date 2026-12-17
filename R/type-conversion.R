@@ -44,9 +44,11 @@
 #' Use `ignore` to remove other characters first: `ignore = "kg"` lets
 #' `"10 kg"` become 10.
 #'
-#' Invalid text becomes `NA` with a warning, like Stata's `force` option.
-#' [readr::problems()] gives its positions and original values. Empty strings,
-#' `"NA"` and `"."` become missing without a warning; `"NaN"` becomes `NaN`.
+#' Invalid text and numeric overflow become `NA` with a warning, as with
+#' Stata's `force` option for unreadable values.
+#' Warnings shorten long values. [readr::problems()] gives the positions
+#' and full original values. Empty strings, `"NA"` and `"."` become missing
+#' without a warning. `"NaN"` becomes `NaN`.
 #' Date strings are invalid; parse them with [as.Date()] or `lubridate::ymd()`.
 #'
 #' Factors give their numeric level values only when every level, including
@@ -211,6 +213,69 @@ destring_text <- function(x, ignore = NULL) {
       x <- gsub(char, "", x, fixed = TRUE)
     }
   }
+  dict <- conversion_dictionary(x)
+  if (!is.null(dict)) {
+    parsed <- destring_parse(dict$keys)
+    invalid <- integer()
+    if (length(parsed$invalid)) {
+      bad <- logical(length(dict$keys))
+      bad[parsed$invalid] <- TRUE
+      invalid <- which(bad[dict$index])
+    }
+    return(list(values = parsed$values[dict$index], invalid = invalid))
+  }
+  destring_parse(x)
+}
+
+# Extend the prefix dictionary if only a few values arrive late. Bound
+# both the dictionary and the extra work on high-cardinality input.
+conversion_dictionary <- function(x) {
+  if (length(x) < 10000L) {
+    return(NULL)
+  }
+  size <- min(length(x), 262144L)
+  keys <- unique(x[seq_len(size)])
+  if (length(keys) > size / 2) {
+    return(NULL)
+  }
+  if (is.character(keys) && any(Encoding(keys) == "bytes")) {
+    return(NULL)
+  }
+  index <- match(x, keys)
+  if (anyNA(index)) {
+    unmatched <- is.na(index)
+    if (sum(unmatched) > 131072L) {
+      return(NULL)
+    }
+    late <- which(unmatched)
+    values <- x[late]
+    if (is.character(values) && any(Encoding(values) == "bytes")) {
+      return(NULL)
+    }
+    extra <- unique(values)
+    index[late] <- length(keys) + match(values, extra)
+    keys <- c(keys, extra)
+  }
+  list(keys = keys, index = index)
+}
+
+destring_parse <- function(x) {
+  if (length(x) >= 10000L && plain_decimal_text(x)) {
+    return(destring_check_overflow(as.numeric(x)))
+  }
+  if (
+    length(x) >= 10000L &&
+      all(
+        is.na(x) |
+          grepl(
+            "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?\\z",
+            x,
+            perl = TRUE
+          )
+      )
+  ) {
+    return(destring_check_overflow(as.numeric(x)))
+  }
   values <- rep(NA_real_, length(x))
   number <- grepl(destring_pattern, x, perl = TRUE)
   values[number] <- as.numeric(gsub(
@@ -225,12 +290,24 @@ destring_text <- function(x, ignore = NULL) {
   values[is_nan] <- NaN
   missing <- is.na(x) |
     grepl(paste0("^", space, "*(?:NA|\\.)?", space, "*$"), x, perl = TRUE)
-  list(values = values, invalid = which(!(number | is_nan | missing)))
+  destring_check_overflow(values, which(!(number | is_nan | missing)))
+}
+
+destring_check_overflow <- function(values, invalid = integer()) {
+  overflow <- which(is.infinite(values))
+  if (length(overflow)) {
+    values[overflow] <- NA_real_
+    invalid <- sort(c(invalid, overflow))
+  }
+  list(values = values, invalid = invalid)
 }
 
 destring_warn <- function(text, call = rlang::caller_env()) {
-  shown <- utils::head(unique(text), 3L)
-  lead <- if (length(unique(text)) > 3L) ", such as" else ":"
+  values <- unique(text)
+  shown <- utils::head(values, 3L)
+  long <- nchar(shown) > 60L
+  shown[long] <- paste0(substr(shown[long], 1L, 60L), "\u2026")
+  lead <- if (length(values) > 3L) ", such as" else ":"
   dates <- grepl(
     "^\\s*(?:\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4})\\s*$",
     text,
@@ -274,7 +351,8 @@ encode <- function(x) {
     codes <- as.integer(x)
   } else {
     x <- enc2utf8(vctrs::vec_data(x))
-    labels <- sort(unique(x[!is.na(x) & x != ""]), method = "radix")
+    keys <- unique(x)
+    labels <- sort(keys[!is.na(keys) & keys != ""], method = "radix")
     codes <- match(x, labels)
   }
   haven::labelled(
@@ -304,13 +382,25 @@ tostring <- function(x) {
   } else if (inherits(x, c("units", "difftime"))) {
     x <- as.numeric(x)
   }
+  dict <- if (is.double(x) && is.null(attributes(x))) conversion_dictionary(x)
+  if (!is.null(dict)) {
+    # Materialize deferred character conversion before expanding the keys.
+    # Original missing positions are restored below.
+    out <- paste0(tostring_values(dict$keys))[dict$index]
+  } else {
+    out <- tostring_values(x)
+  }
+  out[missing_value] <- NA_character_
+  out
+}
+
+tostring_values <- function(x) {
   out <- as.character(x)
   if (is.numeric(x) && !is.object(x)) {
     # Rewrite exponents with the same 15 significant digits as as.character().
     exponent <- which(is.finite(x) & grepl("e", out, fixed = TRUE))
     out[exponent] <- tostring_fixed(x[exponent])
   }
-  out[missing_value] <- NA_character_
   out
 }
 

@@ -30,13 +30,10 @@ test_that("frequency-weighted tabulations equal replicated data", {
   )
 })
 
-test_that("non-integer frequency weights sum like dplyr::count(wt =)", {
+test_that("fractional frequencies are invalid but analytic weights are allowed", {
   data <- tibble::tibble(x = c("a", "a", "b"), w = c(0.5, 1.25, 2))
-  expect_equal(tab(data, x, .wt = w)$n, c(1.75, 2))
-  expect_equal(
-    tab(data, x, .wt = w)$n,
-    dplyr::count(data, x, wt = w)$n
-  )
+  expect_error(tab(data, x, .wt = w), "whole")
+  expect_equal(tab(data, x, .wt = w, .wt_type = "analytic")$n, c(1.4, 1.6))
 })
 
 test_that("analytic weights rescale to the rows of each group", {
@@ -151,9 +148,9 @@ test_that("analytic tabulation rescales finite weights without overflow", {
     out <- tab(grouped, x, .by = g, .wt = w, .wt_type = "analytic"),
     "Excluded 1 row"
   )
-  expect_identical(out$g, rep(c("large", "small", "zero"), each = 2))
-  expect_equal(out$n, c(4 / 3, 2 / 3, 2 / 3, 4 / 3, 0, 0))
-  expect_true(all(is.nan(out$percent[out$g == "zero"])))
+  expect_identical(out$g, rep(c("large", "small"), each = 2))
+  expect_equal(out$n, c(4 / 3, 2 / 3, 2 / 3, 4 / 3))
+  expect_false("zero" %in% out$g)
   grouped$w[1:4] <- c(2, 1, 1, 2)
   expect_message(
     reference <- tab(grouped, x, .by = g, .wt = w, .wt_type = "analytic"),
@@ -244,11 +241,12 @@ test_that("grouping keys used as weights remain available for implicit selection
   cross <- tab2(data, .by = g, .wt = g)
   expect_equal(sum(as.matrix(cross[[1L]][-1L])), 2)
   expect_equal(sum(as.matrix(cross[[2L]][-1L])), 4)
-  expect_equal(pwcorr(data, .by = g, .wt = g)$r, c(1, -1))
+  expect_warning(out <- pwcorr(data, .by = g, .wt = g), "two observations")
+  expect_equal(out$r, c(1, -1))
 })
 
 
-test_that("frequency-weighted shape does not depend on total weight", {
+test_that("analytic-weighted shape does not depend on total weight", {
   x <- c(1, 2, 5)
   relative <- c(1, 2, 3) / 6
   center <- sum(relative * x)
@@ -263,22 +261,39 @@ test_that("frequency-weighted shape does not depend on total weight", {
     # Include both the per-group and vectorised grouped implementations.
     grouped <- rbind(transform(data, g = 1), transform(data, g = 2))
     expect_warning(
-      out <- summ(data, x, .wt = w, .stat = names(expected)),
+      out <- summ(
+        data,
+        x,
+        .wt = w,
+        .wt_type = "analytic",
+        .stat = names(expected)
+      ),
       NA
     )
     expect_warning(
-      by_group <- summ(grouped, x, .by = g, .wt = w, .stat = names(expected)),
+      by_group <- summ(
+        grouped,
+        x,
+        .by = g,
+        .wt = w,
+        .wt_type = "analytic",
+        .stat = names(expected)
+      ),
       NA
     )
     for (statistic in names(expected)) {
       expect_equal(out[[statistic]], expected[[statistic]])
       expect_equal(by_group[[statistic]], rep(expected[[statistic]], 2))
     }
-    spread <- summ(data, x, .wt = w, .stat = c("sd", "se"))
-    if (sum(weights) <= 1) {
-      expect_true(is.na(spread$sd))
-      expect_true(is.na(spread$se))
-    }
+    spread <- summ(
+      data,
+      x,
+      .wt = w,
+      .wt_type = "analytic",
+      .stat = c("sd", "se")
+    )
+    expect_equal(spread$sd, population * sqrt(3 / 2))
+    expect_equal(spread$se, spread$sd / sqrt(3))
   }
 })
 
@@ -316,40 +331,52 @@ test_that("frequency summary arithmetic survives overflowing weight totals", {
 })
 
 
-test_that("fractional weighted moments retain zero and constant behavior", {
-  statistics <- c("n", "mean", "sd", "skew", "kurtosis")
+test_that("analytic weights exclude all-zero groups and retain constants", {
   data <- data.frame(
     g = rep(c("zero", "constant"), each = 3),
     x = c(1, 2, 5, 7, 7, 7),
     w = c(0, 0, 0, .1, .2, .3)
   )
-  expect_warning(
-    out <- summ(data, x, .by = g, .wt = w, .stat = statistics),
-    NA
-  )
-  expect_equal(out$n, c(.6, 0))
-  expect_equal(out$mean, c(7, NA))
-  for (statistic in c("sd", "skew", "kurtosis")) {
-    expect_true(all(is.na(out[[statistic]])))
-  }
+  stats <- c("n", "mean", "sd", "skew", "kurtosis")
+  out <- summ(data, x, .by = g, .wt = w, .wt_type = "analytic", .stat = stats)
+  expect_identical(out$g, "constant")
+  expect_equal(out$n, 3)
+  expect_equal(out$mean, 7)
+  expect_equal(out$sd, 0)
+  expect_true(is.na(out$skew) && is.na(out$kurtosis))
   for (group in c("constant", "zero")) {
-    expect_warning(
-      single <- summ(data[data$g == group, ], x, .wt = w, .stat = statistics),
-      NA
+    single <- summ(
+      data[data$g == group, ],
+      x,
+      .wt = w,
+      .wt_type = "analytic",
+      .stat = stats
     )
-    for (statistic in statistics) {
-      expect_equal(single[[statistic]], out[[statistic]][out$g == group])
+    if (group == "zero") {
+      expect_equal(single$n, 0)
+      expect_true(all(is.na(unlist(single[stats[-1]]))))
+    } else {
+      expect_equal(single[stats], out[stats])
     }
   }
 })
 
-
 test_that("normalizing summary weights preserves means of large values", {
   data <- data.frame(x = c(1e308, 1e308), w = c(1e-308, 1e-308))
   grouped <- rbind(transform(data, g = 1), transform(data, g = 2))
-  expect_equal(summ(data, x, .wt = w, .stat = "mean")$mean, 1e308)
   expect_equal(
-    summ(grouped, x, .by = g, .wt = w, .stat = "mean")$mean,
+    summ(data, x, .wt = w, .wt_type = "analytic", .stat = "mean")$mean,
+    1e308
+  )
+  expect_equal(
+    summ(
+      grouped,
+      x,
+      .by = g,
+      .wt = w,
+      .wt_type = "analytic",
+      .stat = "mean"
+    )$mean,
     rep(1e308, 2)
   )
 })
@@ -361,17 +388,37 @@ test_that("weight normalization retains raw weighted sums and support", {
   for (statistic in c("sum", "max", "p100")) {
     expected <- if (statistic == "sum") 1 else 1e308
     expect_equal(
-      summ(data, x, .wt = w, .stat = statistic)[[statistic]],
+      summ(data, x, .wt = w, .wt_type = "analytic", .stat = statistic)[[
+        statistic
+      ]],
       expected
     )
     expect_equal(
-      summ(grouped, x, .by = g, .wt = w, .stat = statistic)[[statistic]],
+      summ(
+        grouped,
+        x,
+        .by = g,
+        .wt = w,
+        .wt_type = "analytic",
+        .stat = statistic
+      )[[statistic]],
       rep(expected, 2)
     )
   }
-  expect_equal(summ(data, x, .wt = w, .stat = "mean")$mean / 1e-308, 1)
   expect_equal(
-    summ(grouped, x, .by = g, .wt = w, .stat = "mean")$mean / 1e-308,
+    summ(data, x, .wt = w, .wt_type = "analytic", .stat = "mean")$mean / 1e-308,
+    1
+  )
+  expect_equal(
+    summ(
+      grouped,
+      x,
+      .by = g,
+      .wt = w,
+      .wt_type = "analytic",
+      .stat = "mean"
+    )$mean /
+      1e-308,
     c(1, 1)
   )
 })
@@ -380,10 +427,17 @@ test_that("weight normalization retains raw weighted sums and support", {
 test_that("weight normalization retains small population second moments", {
   data <- data.frame(x = c(1e154, 0), w = c(1e-308, 1e308))
   grouped <- rbind(transform(data, g = 1), transform(data, g = 2))
-  out <- summ(data, x, .wt = w, .stat = c("mean", "sd"))
-  by_group <- summ(grouped, x, .by = g, .wt = w, .stat = c("mean", "sd"))
-  expect_equal(out$sd / 1e-154, 1)
-  expect_equal(by_group$sd / 1e-154, c(1, 1))
+  out <- summ(data, x, .wt = w, .wt_type = "analytic", .stat = c("mean", "sd"))
+  by_group <- summ(
+    grouped,
+    x,
+    .by = g,
+    .wt = w,
+    .wt_type = "analytic",
+    .stat = c("mean", "sd")
+  )
+  expect_equal(out$sd / 1e-154, sqrt(2))
+  expect_equal(by_group$sd / 1e-154, rep(sqrt(2), 2))
 })
 
 
@@ -393,13 +447,20 @@ test_that("bounded arithmetic retains small values and infinite support", {
   for (data in list(small, huge)) {
     grouped <- rbind(transform(data, g = 1), transform(data, g = 2))
     expected <- if (identical(data, small)) 5e-101 else Inf
-    out <- summ(data, x, .wt = w, .stat = "mean")$mean
+    out <- summ(data, x, .wt = w, .wt_type = "analytic", .stat = "mean")$mean
     if (is.finite(expected)) {
       expect_equal(out / expected, 1)
     } else {
       expect_equal(out, Inf)
     }
-    by_group <- summ(grouped, x, .by = g, .wt = w, .stat = "mean")$mean
+    by_group <- summ(
+      grouped,
+      x,
+      .by = g,
+      .wt = w,
+      .wt_type = "analytic",
+      .stat = "mean"
+    )$mean
     if (is.finite(expected)) {
       expect_equal(by_group / expected, c(1, 1))
     } else {

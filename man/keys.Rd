@@ -77,8 +77,8 @@ of Stata's \code{sort} and \code{using} options, use \code{\link[dplyr:arrange]{
 \code{\link[haven:read_dta]{haven::read_dta()}} to read a file first.
 Factor values equal to \code{""} are empty strings; whitespace is not trimmed.
 
-Duplicate identity follows stored values: ordinary and tagged \code{NA} values
-count as equal, \code{NaN} is a separate value, and distinct stored SPSS
+Duplicate identity distinguishes ordinary \code{NA}, each Stata missing tag
+and \code{NaN}. Distinct stored SPSS
 user-missing codes remain distinct. This differs from \code{isid()}'s default
 validation, which rejects all of these missing values; \code{.missing = TRUE}
 permits them while still checking uniqueness by stored-value identity.
